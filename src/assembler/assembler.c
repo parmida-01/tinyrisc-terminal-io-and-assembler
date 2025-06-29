@@ -3,145 +3,224 @@
 #include <stdlib.h>
 #include "assembler.h"
 #include <stdio.h>
-#include <ctype.h> // for the use of isalpha()
 
 /*
 The following implementation builds upon the example solution from "P4-Mini-Projekt Assemblierer"
 
-It uses a two pass assembler approach: 
-    1. In the first pass, all labels are identified and stored in a symbol table 
+It uses a two pass assembler approach:
+    1. In the first pass, all labels are identified and stored in a symbol table
     along with their corresponding instruction position (offset).
-    Labels are removed after recording. 
+    Labels are removed after recording.
 
-    2. In the second pass, the actual machine code is generated. 
-    For jump instructions (e.g., 'jal'), label references are resolved to 
-    byte offsets using the symbole table entries. 
+    2. In the second pass, the actual machine code is generated.
+    For jump instructions (e.g., 'jal'), label references are resolved to
+    byte offsets using the symbole table entries.
 
-The assembler supports both immediate offsets and label targets for jumps. 
+The assembler supports both immediate offsets and label targets for jumps.
 Backward jumps are explicitly disallowed as per the project specification.
 */
 
 // saving labels with their offset
 // label_t is a user definded data type with name and position
-typedef struct{
-    char* name; 
+typedef struct
+{
+    char *name;
     size_t position;
-}label_t;
+} label_t;
 
-// remove comments and process label definitions. 
+// remove comments and process label definitions.
 // Label names and their corresponding instruction positions are saved
 // in a dynmacially allocated label table(label_t*).
-// Labels are detected by the ':' character and stripped from the code. 
+// Labels are detected by the ':' character and stripped from the code.
 // Comments starting with '#' are removed as well.
-void preprocess_code(char* code, label_t** labels, size_t* label_count) {
-    char* line = code;
-    size_t current_position = 0; 
+void preprocess_code(char *code, label_t **labels, size_t *label_count)
+{
+    char *line = code;
+    size_t current_position = 0;
 
-    while(*line != '\0'){
-        // find the end of the current line 
-        char* line_end = strchr(line, '\n');
-        if(line_end == NULL){
+    while (*line != '\0')
+    {
+        // find the end of the current line
+        char *line_end = strchr(line, '\n');
+        if (line_end == NULL)
+        {
             line_end = line + strlen(line);
         }
 
         // check if the line is a label definition
         // it ends with ':'
-        char* label_end = strchr(line, ':');
-        if(label_end != NULL && label_end < line_end){
+        char *label_end = strchr(line, ':');
+        if (label_end != NULL && label_end < line_end)
+        {
             // found a label
             *labels = realloc(*labels, (*label_count + 1) * sizeof(label_t));
-            if(*labels == NULL){
+            if (*labels == NULL)
+            {
                 fprintf(stderr, "Memory allocation failed\n");
                 exit(1);
             }
-        
 
-        // extract label_name
-        size_t name_len = label_end - line; 
-        (*labels)[*label_count].name = malloc(name_len + 1); 
-        strncpy((*labels)[*label_count].name, line, name_len); 
-        (*labels)[*label_count].name[name_len] = '\0'; 
+            // extract label_name
+            size_t name_len = label_end - line;
+            (*labels)[*label_count].name = malloc(name_len + 1);
+            strncpy((*labels)[*label_count].name, line, name_len);
+            (*labels)[*label_count].name[name_len] = '\0';
 
-        //save the position 
-        (*labels)[*label_count].position = current_position;
+            // save the position
+            (*labels)[*label_count].position = current_position;
 
-        (*label_count)++;
+            (*label_count)++;
 
-        //replace label definition via whitespaces
-        while(line < label_end + 1){
-            *line = ' ';
+            // replace label definition via whitespaces
+            while (line < label_end + 1)
+            {
+                *line = ' ';
+                line++;
+            }
+        }
+
+        // remove comments
+        char *comment = strchr(line, '#');
+        if (comment != NULL && comment < line_end)
+        {
+            while (comment < line_end)
+            {
+                *comment = ' ';
+                comment++;
+            }
+        }
+
+        // next line
+        line = line_end;
+        if (*line == '\n')
+        {
             line++;
+            current_position++;
         }
     }
+}
 
-    // remove comments
-    char* comment = strchr(line, '#');
-    if (comment != NULL && comment < line_end){
-        while(comment < line_end){
-            *comment = ' ';
-            comment++;
+// this function finds the position for a label via the look-up table
+size_t find_label_position(label_t *labels, size_t label_count, const char *name)
+{
+    for (size_t i = 0; i < label_count; i++)
+    {
+        if (strcmp(labels[i].name, name) == 0)
+        {
+            return labels[i].position;
         }
     }
-
-    // next line
-    line = line_end; 
-    if(*line == '\n'){
-        line++; 
-        current_position++;
-    }
-}
+    return (size_t)-1;
 }
 
-char parse_register(char* reg, size_t* result) {
-    if (reg[0] != 'x') {
+char parse_register(char *reg, size_t *result)
+{
+    if (reg[0] != 'x')
+    {
         return 0;
     }
     char d1 = reg[1];
     char d2 = reg[2];
-    if (d2 != '\0' && reg[3] != '\0') {
+    if (d2 != '\0' && reg[3] != '\0')
+    {
         return 0;
     }
-    if (d1 < '0' || d1 > '9') {
+    if (d1 < '0' || d1 > '9')
+    {
         return 0;
     }
-    if (d1 == '0' && d2 != '\0') {
+    if (d1 == '0' && d2 != '\0')
+    {
         return 0;
     }
-    if (d2 != '\0' && (d2 < '0' || d2 > '9')) {
+    if (d2 != '\0' && (d2 < '0' || d2 > '9'))
+    {
         return 0;
     }
     *result = d2 != '\0' ? (d1 - '0') * 10 + (d2 - '0') : (d1 - '0');
-    if (*result > 31) {
+    if (*result > 31)
+    {
         return 0;
     }
     return 1;
 }
 
-char parse_immediate(char* imm, size_t* result, int bits) {
-    if (imm[0] == '\0') {
+// extended to calculate the offset for a label
+// used in functions where a label could be addressed
+char parse_immediate_or_label(char *imm, size_t *result, int bits, label_t *labels, size_t label_count, size_t current_position)
+{
+    // check for null
+    if (imm == NULL || imm[0] == '\0')
+    {
         return 0;
     }
-    char* endptr = NULL;
+    char *endptr = NULL;
     errno = 0;
-    if (imm[0] == '0' && imm[1] == 'x') {
+    if (imm[0] == '0' && imm[1] == 'x')
+    {
         *result = strtol(imm + 2, &endptr, 16);
     }
-    else if (imm[0] == '0' && imm[1] == 'b') {
+    else if (imm[0] == '0' && imm[1] == 'b')
+    {
         *result = strtol(imm + 2, &endptr, 2);
     }
-    else {
+    else
+    {
         *result = strtol(imm, &endptr, 10);
     }
-    if(*endptr != '\0' || errno == ERANGE) {
+    if (*endptr == '\0' && errno != ERANGE)
+    { // it is an immediate
+        if (*result >= (1 << bits))
+        {
+            return 0;
+        }
+        return 1;
+    }
+
+    size_t target = find_label_position(labels, label_count, imm);
+    if (target == (size_t)-1 || target <= current_position)
+    {
         return 0;
     }
-    if(*result >= (1 << bits)) {
+
+    *result = target - current_position - 1;
+
+    return 1;
+}
+
+char parse_immediate(char *imm, size_t *result, int bits)
+{
+    if (imm[0] == '\0')
+    {
+        return 0;
+    }
+    char *endptr = NULL;
+    errno = 0;
+    if (imm[0] == '0' && imm[1] == 'x')
+    {
+        *result = strtol(imm + 2, &endptr, 16);
+    }
+    else if (imm[0] == '0' && imm[1] == 'b')
+    {
+        *result = strtol(imm + 2, &endptr, 2);
+    }
+    else
+    {
+        *result = strtol(imm, &endptr, 10);
+    }
+    if (*endptr != '\0' || errno == ERANGE)
+    {
+        return 0;
+    }
+    if (*result >= (1 << bits))
+    {
         return 0;
     }
     return 1;
 }
 
-size_t pack(size_t rs2, size_t rs1, size_t funct, size_t rd, size_t opcode) {
+size_t pack(size_t rs2, size_t rs1, size_t funct, size_t rd, size_t opcode)
+{
     size_t result = opcode;
     result |= rd << 7;
     result |= funct << 12;
@@ -150,199 +229,271 @@ size_t pack(size_t rs2, size_t rs1, size_t funct, size_t rd, size_t opcode) {
     return result;
 }
 
-char parse_single_instruction(char* name, char* o1, char* o2, char* o3, size_t* result) {
-    if(strcmp(name, "ld") == 0) {
+// supporting jal instructions and labels instead of immediates
+char parse_single_instruction(char *name, char *o1, char *o2, char *o3, size_t *result, label_t *labels, size_t label_count, size_t current_position)
+{
+    if (strcmp(name, "ld") == 0)
+    {
         size_t reg_index = 0;
         size_t reg_out = 0;
-        if(!parse_register(o1, &reg_out) || !parse_register(o2, &reg_index)) {
+        if (!parse_register(o1, &reg_out) || !parse_register(o2, &reg_index))
+        {
             return 0;
         }
         *result = pack(0, reg_index, 0, reg_out, 0b0100011);
     }
-    else if(strcmp(name, "li") == 0) {
+    else if (strcmp(name, "li") == 0)
+    {
         size_t immediate = 0;
         size_t reg_out = 0;
-        if(!parse_register(o1, &reg_out) || !parse_immediate(o2, &immediate, 20)) {
+        if (!parse_register(o1, &reg_out) || !parse_immediate(o2, &immediate, 20))
+        {
             return 0;
         }
         *result = pack((immediate & 0b1111100000000) >> 8, (immediate & 0b11111000) >> 3, immediate & 0b111, reg_out, 0b0100010);
         *result |= (immediate & 0b11111110000000000000) >> 13 << 25;
     }
-    else if(strcmp(name, "sd") == 0) {
+    else if (strcmp(name, "sd") == 0)
+    {
         size_t reg_index = 0;
         size_t reg_in = 0;
-        if(!parse_register(o1, &reg_in) || !parse_register(o2, &reg_index)) {
+        if (!parse_register(o1, &reg_in) || !parse_register(o2, &reg_index))
+        {
             return 0;
         }
         *result = pack(reg_in, reg_index, 1, 0, 0b0100011);
     }
-    else if(strcmp(name, "not") == 0) {
+    else if (strcmp(name, "not") == 0)
+    {
         size_t reg_in = 0;
         size_t reg_out = 0;
-        if(!parse_register(o1, &reg_out) || !parse_register(o2, &reg_in)) {
+        if (!parse_register(o1, &reg_out) || !parse_register(o2, &reg_in))
+        {
             return 0;
         }
         *result = pack(0, reg_in, 0, reg_out, 0b0110011);
     }
-    else if(strcmp(name, "and") == 0) {
+    else if (strcmp(name, "and") == 0)
+    {
         size_t reg_in1 = 0;
         size_t reg_in2 = 0;
         size_t reg_out = 0;
-        if(!parse_register(o1, &reg_out) || !parse_register(o2, &reg_in1) || !parse_register(o3, &reg_in2)) {
+        if (!parse_register(o1, &reg_out) || !parse_register(o2, &reg_in1) || !parse_register(o3, &reg_in2))
+        {
             return 0;
         }
         *result = pack(reg_in2, reg_in1, 1, reg_out, 0b0110011);
     }
-    else if(strcmp(name, "or") == 0) {
+    else if (strcmp(name, "or") == 0)
+    {
         size_t reg_in1 = 0;
         size_t reg_in2 = 0;
         size_t reg_out = 0;
-        if(!parse_register(o1, &reg_out) || !parse_register(o2, &reg_in1) || !parse_register(o3, &reg_in2)) {
+        if (!parse_register(o1, &reg_out) || !parse_register(o2, &reg_in1) || !parse_register(o3, &reg_in2))
+        {
             return 0;
         }
         *result = pack(reg_in2, reg_in1, 2, reg_out, 0b0110011);
     }
-    else if(strcmp(name, "add") == 0) {
+    else if (strcmp(name, "add") == 0)
+    {
         size_t reg_in1 = 0;
         size_t reg_in2 = 0;
         size_t reg_out = 0;
-        if(!parse_register(o1, &reg_out) || !parse_register(o2, &reg_in1) || !parse_register(o3, &reg_in2)) {
+        if (!parse_register(o1, &reg_out) || !parse_register(o2, &reg_in1) || !parse_register(o3, &reg_in2))
+        {
             return 0;
         }
         *result = pack(reg_in2, reg_in1, 4, reg_out, 0b0110011);
     }
-    else if(strcmp(name, "sub") == 0) {
+    else if (strcmp(name, "sub") == 0)
+    {
         size_t reg_in1 = 0;
         size_t reg_in2 = 0;
         size_t reg_out = 0;
-        if(!parse_register(o1, &reg_out) || !parse_register(o2, &reg_in1) || !parse_register(o3, &reg_in2)) {
+        if (!parse_register(o1, &reg_out) || !parse_register(o2, &reg_in1) || !parse_register(o3, &reg_in2))
+        {
             return 0;
         }
         *result = pack(reg_in2, reg_in1, 5, reg_out, 0b0110011);
     }
-    else if(strcmp(name, "inc") == 0) {
+    else if (strcmp(name, "inc") == 0)
+    {
         size_t reg_in = 0;
         size_t reg_out = 0;
-        if(!parse_register(o1, &reg_out) || !parse_register(o2, &reg_in)) {
+        if (!parse_register(o1, &reg_out) || !parse_register(o2, &reg_in))
+        {
             return 0;
         }
         *result = pack(0, reg_in, 6, reg_out, 0b0110011);
     }
-    else if(strcmp(name, "j") == 0) {
+    else if (strcmp(name, "j") == 0)
+    {
         size_t reg_in = 0;
-        if(!parse_register(o1, &reg_in)) {
+        if (!parse_register(o1, &reg_in))
+        {
             return 0;
         }
+
         *result = pack(0, 0, 0, reg_in, 0b1100011);
     }
-    else if(strcmp(name, "beq") == 0) {
+    else if (strcmp(name, "beq") == 0)
+    {
         size_t reg_a = 0;
         size_t reg_b = 0;
         size_t imm = 0;
-        if(!parse_register(o1, &reg_a)) {
+        if (!parse_register(o1, &reg_a))
+        {
             return 0;
         }
-        if(!parse_register(o2, &reg_b)) {
+        if (!parse_register(o2, &reg_b))
+        {
             return 0;
         }
-        if(!parse_immediate(o3, &imm, 12)) {
+        if (!parse_immediate_or_label(o3, &imm, 12, labels, label_count, current_position))
+        {
             return 0;
         }
         *result = pack(reg_b, reg_a, 1, imm & 0b11111, 0b1100011);
         *result |= (imm & 0b111111100000) << 20;
     }
-    else if(strcmp(name, "bne") == 0) {
+    else if (strcmp(name, "bne") == 0)
+    {
         size_t reg_a = 0;
         size_t reg_b = 0;
         size_t imm = 0;
-        if(!parse_register(o1, &reg_a)) {
+        if (!parse_register(o1, &reg_a))
+        {
             return 0;
         }
-        if(!parse_register(o2, &reg_b)) {
+        if (!parse_register(o2, &reg_b))
+        {
             return 0;
         }
-        if(!parse_immediate(o3, &imm, 12)) {
+        if (!parse_immediate_or_label(o3, &imm, 12, labels, label_count, current_position))
+        {
             return 0;
         }
         *result = pack(reg_b, reg_a, 2, imm & 0b11111, 0b1100011);
         *result |= (imm & 0b111111100000) << 20;
     }
-    else if(strcmp(name, "blt") == 0) {
+    else if (strcmp(name, "blt") == 0)
+    {
         size_t reg_a = 0;
         size_t reg_b = 0;
         size_t imm = 0;
-        if(!parse_register(o1, &reg_a)) {
+        if (!parse_register(o1, &reg_a))
+        {
             return 0;
         }
-        if(!parse_register(o2, &reg_b)) {
+        if (!parse_register(o2, &reg_b))
+        {
             return 0;
         }
-        if(!parse_immediate(o3, &imm, 12)) {
+        if (!parse_immediate_or_label(o3, &imm, 12, labels, label_count, current_position))
+        {
             return 0;
         }
         *result = pack(reg_b, reg_a, 3, imm & 0b11111, 0b1100011);
         *result |= (imm & 0b111111100000) << 20;
     }
-    else if(strcmp(name, "bgt") == 0) {
+    else if (strcmp(name, "bgt") == 0)
+    {
         size_t reg_a = 0;
         size_t reg_b = 0;
         size_t imm = 0;
-        if(!parse_register(o1, &reg_a)) {
+        if (!parse_register(o1, &reg_a))
+        {
             return 0;
         }
-        if(!parse_register(o2, &reg_b)) {
+        if (!parse_register(o2, &reg_b))
+        {
             return 0;
         }
-        if(!parse_immediate(o3, &imm, 12)) {
+        if (!parse_immediate_or_label(o3, &imm, 12, labels, label_count, current_position))
+        {
             return 0;
         }
         *result = pack(reg_b, reg_a, 4, imm & 0b11111, 0b1100011);
         *result |= (imm & 0b111111100000) << 20;
     }
-    else {
+    else if (strcmp(name, "jal") == 0)
+    { // jal function extension
+        size_t rd = 0;
+        size_t offset = 0;
+        if (!parse_register(o1, &rd))
+        {
+            return 0;
+        }
+
+        if (!parse_immediate_or_label(o2, &offset, 12, labels, label_count, current_position))
+        {
+            return 0;
+        }
+
+        *result = pack(offset, 0, 0, rd, 0b1100011);
+    }
+    else
+    {
         return 0;
     }
     return 1;
 }
 
-size_t assemble(const char* input, instruction_t* output) {
+size_t assemble(const char *input, instruction_t *output)
+{
     size_t count = 0;
-    char* code = (char*)malloc(strlen(input) + 1);
-    if (code == NULL) {
+    char *code = (char *)malloc(strlen(input) + 1);
+    if (code == NULL)
+    {
         fprintf(stderr, "Memory allocation failed\n");
         return 0;
     }
     strcpy(code, input);
 
-    //store labels
-    label_t* labels = NULL; 
-    size_t label_count = 0; 
+    // store labels
+    label_t *labels = NULL;
+    size_t label_count = 0;
 
     preprocess_code(code, &labels, &label_count);
 
-    char* last_new_line = code;
-    size_t current_position = 0; 
+    char *last_new_line = code;
+    size_t current_position = 0;
 
-    while (1) {
-        while (*last_new_line == ' ' || *last_new_line == '\t' || *last_new_line == '\n') {
+    while (1)
+    {
+        while (*last_new_line == ' ' || *last_new_line == '\t' || *last_new_line == '\n')
+        {
             last_new_line++;
         }
-        if (*last_new_line == '\0') {
+        if (*last_new_line == '\0')
+        {
             break;
         }
-        char* next_newline = strchr(last_new_line, '\n');
-        if(next_newline == NULL) {
+        char *next_newline = strchr(last_new_line, '\n');
+        if (next_newline == NULL)
+        {
             next_newline = strchr(last_new_line, '\0');
         }
-        char* name_buffer = (char*)malloc(next_newline - last_new_line + 1);
-        char* o1_buffer = (char*)malloc(next_newline - last_new_line + 1);
-        char* o2_buffer = (char*)malloc(next_newline - last_new_line + 1);
-        char* o3_buffer = (char*)malloc(next_newline - last_new_line + 1);
-        if (name_buffer == NULL || o1_buffer == NULL || o2_buffer == NULL || o3_buffer == NULL) {
+        char *name_buffer = (char *)malloc(next_newline - last_new_line + 1);
+        char *o1_buffer = (char *)malloc(next_newline - last_new_line + 1);
+        char *o2_buffer = (char *)malloc(next_newline - last_new_line + 1);
+        char *o3_buffer = (char *)malloc(next_newline - last_new_line + 1);
+        if (name_buffer == NULL || o1_buffer == NULL || o2_buffer == NULL || o3_buffer == NULL)
+        {
             free(name_buffer);
             free(o1_buffer);
             free(o2_buffer);
             free(o3_buffer);
+
+            // free the heap section for labels
+            for (size_t i = 0; i < label_count; i++)
+            {
+                free(labels[i].name);
+            }
+
+            free(labels);
+
             free(code);
             fprintf(stderr, "Memory allocation failed\n");
             return 0;
@@ -351,27 +502,33 @@ size_t assemble(const char* input, instruction_t* output) {
         o1_buffer[0] = '\0';
         o2_buffer[0] = '\0';
         o3_buffer[0] = '\0';
-        char* buffers[] = {name_buffer, o1_buffer, o2_buffer, o3_buffer};
+        char *buffers[] = {name_buffer, o1_buffer, o2_buffer, o3_buffer};
 
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 4; i++)
+        {
             char found_comma = 0;
-            while (*last_new_line != ' ' && *last_new_line != '\n' && *last_new_line != '\t' && *last_new_line != '\0' && *last_new_line != ',') {
+            while (*last_new_line != ' ' && *last_new_line != '\n' && *last_new_line != '\t' && *last_new_line != '\0' && *last_new_line != ',')
+            {
                 *buffers[i] = *last_new_line;
                 buffers[i]++;
                 last_new_line++;
             }
             found_comma = *last_new_line == ',';
             *buffers[i] = '\0';
-            while (*last_new_line == ',' || *last_new_line == ' ' || *last_new_line == '\t') {
-                if (*last_new_line == ',') {
+            while (*last_new_line == ',' || *last_new_line == ' ' || *last_new_line == '\t')
+            {
+                if (*last_new_line == ',')
+                {
                     found_comma = 1;
                 }
                 last_new_line++;
             }
-            if (*last_new_line == '\0' || *last_new_line == '\n') {
+            if (*last_new_line == '\0' || *last_new_line == '\n')
+            {
                 break;
             }
-            if (i != 0 && !found_comma) {
+            if (i != 0 && !found_comma)
+            {
                 free(name_buffer);
                 free(o1_buffer);
                 free(o2_buffer);
@@ -383,7 +540,8 @@ size_t assemble(const char* input, instruction_t* output) {
         }
 
         size_t instruction;
-        if(!parse_single_instruction(name_buffer, o1_buffer, o2_buffer, o3_buffer, &instruction)) {
+        if (!parse_single_instruction(name_buffer, o1_buffer, o2_buffer, o3_buffer, &instruction, labels, label_count, current_position))
+        {
             free(name_buffer);
             free(o1_buffer);
             free(o2_buffer);
@@ -392,7 +550,8 @@ size_t assemble(const char* input, instruction_t* output) {
             fprintf(stderr, "Invalid instruction format\n");
             return 0;
         }
-        if(output != NULL) {
+        if (output != NULL)
+        {
             output[count] = instruction;
         }
         count++;
@@ -401,21 +560,31 @@ size_t assemble(const char* input, instruction_t* output) {
         free(o2_buffer);
         free(o3_buffer);
 
-        while (last_new_line < next_newline) {
-            if (*last_new_line != '\n' && *last_new_line != '\0') {
+        while (last_new_line < next_newline)
+        {
+            if (*last_new_line != '\n' && *last_new_line != '\0')
+            {
                 free(code);
                 return 0;
             }
             last_new_line++;
         }
 
-        if (*next_newline == '\0') {
+        if (*next_newline == '\0')
+        {
             break;
         }
 
         last_new_line = next_newline + 1;
-        
     }
+
+    // free the heap section for labels
+    for (size_t i = 0; i < label_count; i++)
+    {
+        free(labels[i].name);
+    }
+
+    free(labels);
 
     free(code);
     return count;
