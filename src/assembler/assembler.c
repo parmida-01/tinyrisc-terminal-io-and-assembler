@@ -3,22 +3,93 @@
 #include <stdlib.h>
 #include "assembler.h"
 #include <stdio.h>
+#include <ctype.h> // for the use of isalpha()
 
-void remove_comments(char* code) {
-    char* next_comment = NULL;
-    while ((code != NULL) && (next_comment = strchr(code, '#'))) {
-        *next_comment = ' ';
-        // Move to the next line
-        char* next_newline = strchr(next_comment, '\n');
-        while (next_comment != next_newline) {
-            if (*next_comment == '\0') {
-                break;
-            }
-            *next_comment = ' ';
-            next_comment++;
+/*
+The following implementation builds upon the example solution from "P4-Mini-Projekt Assemblierer"
+
+It uses a two pass assembler approach: 
+    1. In the first pass, all labels are identified and stored in a symbol table 
+    along with their corresponding instruction position (offset).
+    Labels are removed after recording. 
+
+    2. In the second pass, the actual machine code is generated. 
+    For jump instructions (e.g., 'jal'), label references are resolved to 
+    byte offsets using the symbole table entries. 
+
+The assembler supports both immediate offsets and label targets for jumps. 
+Backward jumps are explicitly disallowed as per the project specification.
+*/
+
+// saving labels with their offset
+// label_t is a user definded data type with name and position
+typedef struct{
+    char* name; 
+    size_t position;
+}label_t;
+
+// remove comments and process label definitions. 
+// Label names and their corresponding instruction positions are saved
+// in a dynmacially allocated label table(label_t*).
+// Labels are detected by the ':' character and stripped from the code. 
+// Comments starting with '#' are removed as well.
+void preprocess_code(char* code, label_t** labels, size_t* label_count) {
+    char* line = code;
+    size_t current_position = 0; 
+
+    while(*line != '\0'){
+        // find the end of the current line 
+        char* line_end = strchr(line, '\n');
+        if(line_end == NULL){
+            line_end = line + strlen(line);
         }
-        code = next_newline;
+
+        // check if the line is a label definition
+        // it ends with ':'
+        char* label_end = strchr(line, ':');
+        if(label_end != NULL && label_end < line_end){
+            // found a label
+            *labels = realloc(*labels, (*label_count + 1) * sizeof(label_t));
+            if(*labels == NULL){
+                fprintf(stderr, "Memory allocation failed\n");
+                exit(1);
+            }
+        
+
+        // extract label_name
+        size_t name_len = label_end - line; 
+        (*labels)[*label_count].name = malloc(name_len + 1); 
+        strncpy((*labels)[*label_count].name, line, name_len); 
+        (*labels)[*label_count].name[name_len] = '\0'; 
+
+        //save the position 
+        (*labels)[*label_count].position = current_position;
+
+        (*label_count)++;
+
+        //replace label definition via whitespaces
+        while(line < label_end + 1){
+            *line = ' ';
+            line++;
+        }
     }
+
+    // remove comments
+    char* comment = strchr(line, '#');
+    if (comment != NULL && comment < line_end){
+        while(comment < line_end){
+            *comment = ' ';
+            comment++;
+        }
+    }
+
+    // next line
+    line = line_end; 
+    if(*line == '\n'){
+        line++; 
+        current_position++;
+    }
+}
 }
 
 char parse_register(char* reg, size_t* result) {
@@ -242,9 +313,16 @@ size_t assemble(const char* input, instruction_t* output) {
         return 0;
     }
     strcpy(code, input);
-    remove_comments(code);
+
+    //store labels
+    label_t* labels = NULL; 
+    size_t label_count = 0; 
+
+    preprocess_code(code, &labels, &label_count);
 
     char* last_new_line = code;
+    size_t current_position = 0; 
+
     while (1) {
         while (*last_new_line == ' ' || *last_new_line == '\t' || *last_new_line == '\n') {
             last_new_line++;

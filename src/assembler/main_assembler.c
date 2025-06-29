@@ -7,6 +7,8 @@
 
 #include "assembler.h"
 
+//the following code includes the example solution from "P4-Mini-Projekt Assemblierer"
+
 int parse_cli(int argc, char** argv, char** input_file, char** output_file) {
     static struct option long_options[] = {
         {"output", required_argument, 0, 'o'},
