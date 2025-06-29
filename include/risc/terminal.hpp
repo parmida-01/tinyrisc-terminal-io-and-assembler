@@ -7,6 +7,7 @@ using namespace sc_core;
 
 SC_MODULE(TERMINAL)
 {
+
     // inputs
     sc_in<bool> clk;
     sc_in<uint32_t> addr;
@@ -24,33 +25,36 @@ SC_MODULE(TERMINAL)
         BUSY
     };
     State state;
-    int32_t latency_timer; // Laufzeitzähler
-    uint8_t output_byte;
-    uint32_t latency_cycles;             // konfigurationsparameter, wird von außen gesetzt
-    const uint32_t address = 0xFFFFFFFF; // memory mapped io adresse
-    uint32_t output_counter;             // Anzahl der zeichen
-    char terminalToStdout;               // Konfigurationsparameter, ob in Datei geschrieben werden soll
-    std::string buffer_output;           // speichert output für output file
+    int32_t latency_timer;                 // Laufzeitzähler
+    uint32_t latency_cycles;               // konfigurationsparameter, wird von außen gesetzt
+    const uint32_t TERM_ADDR = 0xFFFFFFFF; // memory mapped io adresse
+    uint32_t output_counter = 0;           // Anzahl der zeichen
+    bool terminalToStdout;                 // Konfigurationsparameter, ob in Datei geschrieben werden soll
+    std::string buffer_output;             // speichert output für output file
 
-    TERMINAL(sc_module_name name, int latency, char terminalToStdout) : sc_module(name), latency_cycles(latency), terminalToStdout(terminalToStdout)
+    SC_HAS_PROCESS(TERMINAL);
+
+    TERMINAL(sc_module_name name, int latency = 1, bool initial_terminalToStdout = true)
+        : sc_module(name), latency_cycles(latency),
+          terminalToStdout(initial_terminalToStdout), state(IDLE), latency_timer(0),
+          output_counter(0)
     {
         SC_THREAD(behaviour);
         sensitive << clk.pos();
         dont_initialize();
 
-        // initialisieren
-        state = IDLE;
-        latency_timer = 0;
+        // output ports initialisieren
         ready.write(true);
         end.write(false);
     }
 
-    void set_latency_cycles(uint32_t latency)
-    {
+    void configure(char use_stdout, uint32_t latency)
+    { // set methode
+        terminalToStdout = use_stdout;
         latency_cycles = latency;
     }
 
-    const std::string &get_output() const
+    const std::string &get_output() const // gibt Referenz des output buffers zurück
     {
         return buffer_output;
     }
@@ -66,17 +70,15 @@ SC_MODULE(TERMINAL)
         {
             wait();
 
-            if (w.read() && addr.read() == address)
+            end.write(false);
+
+            if (w.read() && addr.read() == TERM_ADDR)
             {                                       // prüft ob Schreibzugriff auf mmio adresse
                 uint8_t byte = wdata.read() & 0xFF; // unteren byte aus wdata lesen (little endian)
-
+                output_counter++;
                 if (byte == 0)
                 { // null terminal -> flushen und end signal setzen
                     std::cout << std::flush;
-                    if (terminalToStdout)
-                    {
-                        std::cout << std::flush;
-                    }
 
                     end.write(true); // bis nächsten Clockzyklus auf 1 weil Zeichenende
                     ready.write(true);
@@ -85,37 +87,25 @@ SC_MODULE(TERMINAL)
                 }
                 else
                 {
-                    if (terminalToStdout == 1)
+                    if (terminalToStdout == 1) // true
                     {
                         std::cout << (char)byte; // auf stdout schreiben
                     }
                     else
                     {
-                        output_buffer += (char)byte; // byte in output schreiben
+                        buffer_output += (char)byte; // byte in output schreiben
                     }
 
                     state = BUSY;
                     latency_timer = latency_cycles;
                     ready.write(false);
-                    end.write(false);
                 }
             }
 
-            if (state == BUSY)
-            {
-                if (latency_timer > 0)
-                {
-                    latency_timer--;
-                }
-                else
-                { // latency zeit abgelaufen, wieder bereit
-                    state = IDLE;
-                    ready.write(true);
-                }
-            }
-            else
-            {
-                end.write(false); // end nur für einen zyklus aktiv
+            if (state == BUSY && --latency_timer <= 0)
+            { // latency zeit abgelaufen, wieder bereit
+                state = IDLE;
+                ready.write(true);
             }
         }
     }
@@ -133,13 +123,12 @@ SC_MODULE(TERMINAL)
         }
         if (terminalToStdout)
         {
-            output_buffer += value;
+            buffer_output += value;
         }
         else
         {
             std::cout << value;
         }
     }
-}
-
-// output file entfernt
+};
+#endif
