@@ -40,7 +40,20 @@ void preprocess_code(char *code, label_t **labels, size_t *label_count)
 
     while (*line != '\0')
     {
-        // find the end of the current line
+        // skip leading whitespace
+        while (*line == ' ' || *line == '\t')
+        {
+            line++;
+        }
+
+        // skip empty lines
+        if (*line == '\n')
+        {
+            line++;
+            continue;
+        }
+
+        // find end of current line
         char *line_end = strchr(line, '\n');
         if (line_end == NULL)
         {
@@ -48,54 +61,100 @@ void preprocess_code(char *code, label_t **labels, size_t *label_count)
         }
 
         // check if the line is a label definition
-        // it ends with ':'
+        // it contains ':'
         char *label_end = strchr(line, ':');
         if (label_end != NULL && label_end < line_end)
         {
-            // found a label
-            *labels = realloc(*labels, (*label_count + 1) * sizeof(label_t));
-            if (*labels == NULL)
+            // check if the label is valid
+            int is_valid_label = 1;
+            for (char *p = line; p < label_end; p++)
             {
-                fprintf(stderr, "Memory allocation failed\n");
-                exit(1);
+                if (!((*p >= 'a' && *p <= 'z') ||
+                      (*p >= '0' && *p <= '9') ||
+                      (*p == '_')))
+                {
+                    is_valid_label = 0;
+                    break;
+                }
             }
 
-            // extract label_name
-            size_t name_len = label_end - line;
-            (*labels)[*label_count].name = malloc(name_len + 1);
-            strncpy((*labels)[*label_count].name, line, name_len);
-            (*labels)[*label_count].name[name_len] = '\0';
-
-            // save the position
-            (*labels)[*label_count].position = current_position;
-
-            (*label_count)++;
-
-            // replace label definition via whitespaces
-            while (line < label_end + 1)
+            // found a valid label
+            if (is_valid_label)
             {
-                *line = ' ';
+                // check if the rest of line is only whitespaces and/or comments
+                char *after_label_end = label_end + 1;
+                while (label_end < line_end && (*after_label_end == ' ' || *after_label_end == '\t'))
+                {
+                    after_label_end++;
+                }
+
+                // if non-whitespace exists and it's not a comment, it's invalid
+                if (after_label_end < line_end && *after_label_end != '#')
+                {
+                    is_valid_label = 0;
+                }
+            }
+
+            // found a valid label line
+            if (is_valid_label)
+            {
+                // extract label_name
+                size_t name_len = label_end - line;
+                (*labels)[*label_count].name = malloc(name_len + 1);
+                if((*labels)[*label_count].name == NULL){
+                    fprintf(stderr, "Memory allocation failed\n");
+                    exit(1);
+                }
+                strncpy((*labels)[*label_count].name, line, name_len);
+                (*labels)[*label_count].name[name_len] = '\0';
+
+
+                *labels = realloc(*labels, (*label_count + 1) * sizeof(label_t));
+                if (*labels == NULL)
+                {
+                    fprintf(stderr, "Memory allocation failed\n");
+                    exit(1);
+                }
+
+                // save the position
+                (*labels)[*label_count].position = current_position;
+
+                (*label_count)++;
+
+                // replace label definition via whitespaces
+                // + 1 to include the colon
+                memset(line, ' ', label_end - line + 1);
+            }
+
+            // remove comments
+            char *comment = strchr(line, '#');
+            if (comment != NULL && comment < line_end)
+            {
+               memset(comment, ' ', line_end - comment);
+            }
+
+            // Only increment position if this line contains an instruction
+            // (not just a label or a comment)
+            int has_instruction = 0; 
+            char *p = line; 
+            while(p < line_end){
+                if (*p != ' ' && *p != '\t' && *p != '#'){
+                    has_instruction = 1; 
+                    break;
+                }
+                p++;
+            }
+
+            if(has_instruction){
+                current_position++;
+            }
+
+            // next line
+            line = line_end;
+            if (*line == '\n')
+            {
                 line++;
             }
-        }
-
-        // remove comments
-        char *comment = strchr(line, '#');
-        if (comment != NULL && comment < line_end)
-        {
-            while (comment < line_end)
-            {
-                *comment = ' ';
-                comment++;
-            }
-        }
-
-        // next line
-        line = line_end;
-        if (*line == '\n')
-        {
-            line++;
-            current_position++;
         }
     }
 }
