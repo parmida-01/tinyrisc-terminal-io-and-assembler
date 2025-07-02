@@ -78,6 +78,8 @@ void preprocess_code(char *code, label_t **labels, size_t *label_count)
                 }
             }
 
+            // korrigiere: hello_world    :
+
             // found a valid label
             if (is_valid_label)
             {
@@ -98,6 +100,16 @@ void preprocess_code(char *code, label_t **labels, size_t *label_count)
             // found a valid label line
             if (is_valid_label)
             {
+
+                // VERÄNDERUNG
+
+                *labels = realloc(*labels, (*label_count + 1) * sizeof(label_t));
+                if (*labels == NULL)
+                {
+                    fprintf(stderr, "Memory allocation failed\n");
+                    exit(1);
+                }
+
                 // extract label_name
                 size_t name_len = label_end - line;
                 (*labels)[*label_count].name = malloc(name_len + 1);
@@ -109,13 +121,7 @@ void preprocess_code(char *code, label_t **labels, size_t *label_count)
                 (*labels)[*label_count].name[name_len] = '\0';
 
 
-                *labels = realloc(*labels, (*label_count + 1) * sizeof(label_t));
-                if (*labels == NULL)
-                {
-                    fprintf(stderr, "Memory allocation failed\n");
-                    exit(1);
-                }
-
+                
                 // save the position
                 (*labels)[*label_count].position = current_position;
 
