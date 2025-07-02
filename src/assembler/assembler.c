@@ -101,14 +101,7 @@ void preprocess_code(char *code, label_t **labels, size_t *label_count)
             if (is_valid_label)
             {
 
-                // VERÄNDERUNG
-
-                *labels = realloc(*labels, (*label_count + 1) * sizeof(label_t));
-                if (*labels == NULL)
-                {
-                    fprintf(stderr, "Memory allocation failed\n");
-                    exit(1);
-                }
+                
 
                 // extract label_name
                 size_t name_len = label_end - line;
@@ -119,7 +112,15 @@ void preprocess_code(char *code, label_t **labels, size_t *label_count)
                 }
                 strncpy((*labels)[*label_count].name, line, name_len);
                 (*labels)[*label_count].name[name_len] = '\0';
+                
+                // VERÄNDERUNG
 
+                *labels = realloc(*labels, (*label_count + 1) * sizeof(label_t));
+                if (*labels == NULL)
+                {
+                    fprintf(stderr, "Memory allocation failed\n");
+                    exit(1);
+                }
 
                 
                 // save the position
