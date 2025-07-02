@@ -13,7 +13,8 @@ using namespace sc_core;
 #include "multiplexer.hpp"
 #include "pc.hpp"
 
-SC_MODULE(TINY_RISC) {
+SC_MODULE(TINY_RISC)
+{
   sc_in<bool> reset;
   sc_clock clk;
 
@@ -54,7 +55,7 @@ SC_MODULE(TINY_RISC) {
   sc_signal<uint32_t> mm_rdata_muxMemR;
   sc_signal<uint32_t> muxMemR_rdata_cu;
   sc_signal<uint32_t> muxMemR_muxRegW;
-  
+
   sc_signal<bool> mm_ready_cu;
   sc_signal<bool> cu_r_mm;
   sc_signal<bool> cu_w_mm;
@@ -75,13 +76,12 @@ SC_MODULE(TINY_RISC) {
   sc_signal<uint8_t> cu_select_muxRegW;
   sc_signal<uint8_t> cu_select_muxMemAddr;
 
-
   SC_CTOR(TINY_RISC);
-  TINY_RISC(sc_module_name name, std::map<uint32_t, uint32_t> initialMemory, uint32_t period) : 
-      sc_module(name), clk("clk", period, SC_NS), initialMemory(initialMemory),
-      pc("pc"), rf("rf"), alu("alu"), mm("mm"), cu("cu"),
-      muxReg1("muxReg1", 1, 3), muxReg2("muxReg2", 1, 2), muxRegW("muxRegW", 2, 1),
-      muxMemAddr("muxMemAddr", 2, 1), muxMemR("muxMemR", 1, 2), muxAluRo("muxAluRo", 1, 2) {
+  TINY_RISC(sc_module_name name, std::map<uint32_t, uint32_t> initialMemory, uint32_t period) : sc_module(name), clk("clk", period, SC_NS), initialMemory(initialMemory),
+                                                                                                pc("pc"), rf("rf"), alu("alu"), mm("mm"), cu("cu"),
+                                                                                                muxReg1("muxReg1", 1, 3), muxReg2("muxReg2", 1, 2), muxRegW("muxRegW", 2, 1),
+                                                                                                muxMemAddr("muxMemAddr", 2, 1), muxMemR("muxMemR", 1, 2), muxAluRo("muxAluRo", 1, 2)
+  {
     rf.clk(clk);
     mm.clk(clk);
     cu.clk(clk);
@@ -166,37 +166,41 @@ SC_MODULE(TINY_RISC) {
     cu.msource.bind(cu_select_muxMemAddr);
     muxMemAddr.select.bind(cu_select_muxMemAddr);
 
-
-    
     doReset();
     SC_THREAD(behaviour);
     sensitive << clk.posedge_event();
   }
 
-  void behaviour() {
-    while(true) {
+  void behaviour()
+  {
+    while (true)
+    {
       wait();
-      if(reset.read()) {
+      if (reset.read())
+      {
         doReset();
       }
     }
   }
 
-  void doReset() {
+  void doReset()
+  {
     pc.pcValue = 0x00001000;
-    for(int i = 0; i < 32; i++) {
+    for (int i = 0; i < 32; i++)
+    {
       rf.registers_data[i] = 0;
     }
     mm.memory.clear();
-    for(auto it = initialMemory.begin(); it != initialMemory.end(); it++) {
+    for (auto it = initialMemory.begin(); it != initialMemory.end(); it++)
+    {
       mm.set(it->first, it->second);
     }
   }
 
-  uint32_t getMemoryValue(uint32_t address) {
+  uint32_t getMemoryValue(uint32_t address)
+  {
     return mm.get(address);
   }
 };
-
 
 #endif // TINYRISC_HPP

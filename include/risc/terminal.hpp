@@ -25,36 +25,34 @@ SC_MODULE(TERMINAL)
         BUSY
     };
     State state;
-    int32_t latency_timer;                 // Laufzeitzähler
-    uint32_t latency_cycles;               // konfigurationsparameter, wird von außen gesetzt
-    const uint32_t TERM_ADDR = 0xFFFFFFFF; // memory mapped io adresse
-    uint32_t output_counter = 0;           // Anzahl der zeichen
-    bool terminalToStdout;                 // Konfigurationsparameter, ob in Datei geschrieben werden soll
-    std::string buffer_output;             // speichert output für output file
+    int32_t latency_timer;                 // counter for running time
+    uint32_t latency_cycles;               // configuration parameter,set from outside
+    const uint32_t TERM_ADDR = 0xFFFFFFFF; // memory mapped io adress
+    uint32_t output_counter = 0;           // counter for characters
+    bool terminalToStdout;                 // configuration parameter, if it should be written to file
+    std::string buffer_output;             // stores output for output file
 
     SC_HAS_PROCESS(TERMINAL);
 
-    TERMINAL(sc_module_name name, int latency = 1, bool initial_terminalToStdout = true)
-        : sc_module(name), latency_cycles(latency),
-          terminalToStdout(initial_terminalToStdout), state(IDLE), latency_timer(0),
-          output_counter(0)
-    {
+    SC_CTOR(TERMINAL) : latency_cycles(1), terminalToStdout(true), state(IDLE), latency_timer(0),
+                        output_counter(0)
+    { // constructor sc_ctor -> no extra paramters, need configure function
         SC_THREAD(behaviour);
         sensitive << clk.pos();
         dont_initialize();
 
-        // output ports initialisieren
+        // initializing output ports
         ready.write(true);
         end.write(false);
     }
 
     void configure(char use_stdout, uint32_t latency)
-    { // set methode
+    { // set function
         terminalToStdout = use_stdout;
         latency_cycles = latency;
     }
 
-    const std::string &get_output() const // gibt Referenz des output buffers zurück
+    const std::string &get_output() const // returns reference of output buffer
     {
         return buffer_output;
     }
@@ -73,14 +71,14 @@ SC_MODULE(TERMINAL)
             end.write(false);
 
             if (w.read() && addr.read() == TERM_ADDR)
-            {                                       // prüft ob Schreibzugriff auf mmio adresse
-                uint8_t byte = wdata.read() & 0xFF; // unteren byte aus wdata lesen (little endian)
+            {                                       // checks if write to mmio adress
+                uint8_t byte = wdata.read() & 0xFF; // read lower byte of wdata (little endian)
                 output_counter++;
                 if (byte == 0)
-                { // null terminal -> flushen und end signal setzen
+                { // null terminal -> flushen & set end signal
                     std::cout << std::flush;
 
-                    end.write(true); // bis nächsten Clockzyklus auf 1 weil Zeichenende
+                    end.write(true); // null terminal -> wait for next cycle
                     ready.write(true);
 
                     state = IDLE;
@@ -89,11 +87,11 @@ SC_MODULE(TERMINAL)
                 {
                     if (terminalToStdout == 1) // true
                     {
-                        std::cout << (char)byte; // auf stdout schreiben
+                        std::cout << (char)byte; // write to stdout
                     }
                     else
                     {
-                        buffer_output += (char)byte; // byte in output schreiben
+                        buffer_output += (char)byte; // write to output file
                     }
 
                     state = BUSY;
@@ -103,7 +101,7 @@ SC_MODULE(TERMINAL)
             }
 
             if (state == BUSY && --latency_timer <= 0)
-            { // latency zeit abgelaufen, wieder bereit
+            { // end of latency
                 state = IDLE;
                 ready.write(true);
             }
