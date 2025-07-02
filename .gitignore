@@ -1,0 +1,13 @@
+# Ignore compiled 
+assembler
+project
+
+# Ignore binaries
+a.out
+*.o
+
+#Editor/IDE files 
+.vscode/
+
+# Ignore testing files 
+in.asm

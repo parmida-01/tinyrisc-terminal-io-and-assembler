@@ -1,18 +1,226 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include <getopt.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <errno.h>
+#include "result.h"
 
 extern struct Result run_simulation(
-    uint32_t cycles, 
-    const char* tracefile,
-    uint32_t* instructions,
+    uint32_t cycles,
+    const char *tracefile,
+    uint32_t *instructions,
     char terminalToStdout,
-    uint32_t latency
-);
+    uint32_t latency);
+
+// convert a null terminated string to a uint32_t
+int convert_uint32_t(char* c, uint32_t* cycles) {
+    errno = 0;
+    char* endptr;
+
+    *cycles = (uint32_t)strtoul(c, &endptr, 10);
+
+    if (endptr == c || *endptr != '\0') {
+        fprintf(stderr, "Invalid argument: %s could not be converted to uint32_t\n", c);
+        return 1;
+    } else if (errno == ERANGE) {
+        fprintf(stderr, "Invalid argument: %s over- or underflows uint32_t\n", c);
+        return 1;
+    }
+    return 0;
+}
+
+/*
+* overall structure of functions parse_cli(...), validate_and_open_read(...) and validate_write(...)
+* is based on solution to a homework exercise P4-Mini-Projekt Assemblierer
+*/
+
+char validate_write(const char *path) {
+    FILE* file;
+    if (!(file = fopen(path, "w"))) {
+        return 0;
+    }
+    fclose(file);
+    return 1;
+}
+
+// commend line parsing
+int parse_cli(int argc, char** argv, char** input_file, char** terminal_file, char** trace_file, uint32_t* cycles, uint32_t* latency) {
+    static struct option long_options[] = {
+        {"help", no_argument, 0, 'h'},
+        {"cycles", required_argument, 0, 'c'},
+        {"tf", required_argument, 0, 'f'},
+        {"terminal-file", required_argument, 0, 't'},
+        {"latency", required_argument, 0, 'l'},
+        {0, 0, 0, 0}
+    };
+
+    int opt;
+    int option_index = 0;
+
+    while ((opt = getopt_long(argc, argv, "hc:f:t:l:", long_options, &option_index)) != -1) {
+        switch (opt) {
+            case 'h':
+                printf("Usage: %s [options] <input_file>\n", argv[0]);
+                printf("Options:\n");
+                printf("  -h, --help                Show this help message\n");
+                printf("  --cycles <uint32_t>       Specify number of cycles that are supposed to be simulated\n");
+                printf("  --terminal-file <file>    Specify termianl file, by default will be writen to local terminal\n");
+                printf("  --latency <uint32_t>      Specify the number of cycles needed for writing one walue to terminal\n");
+                printf("  --tf <file>               Specify tracefile");
+                printf("");
+                return 0;
+            case 'c':
+                if (convert_uint32_t(optarg, cycles) != 0) {
+                        return 1;
+                    }
+
+                    printf("cycles: %s\n", optarg);
+                    printf("option index: %d\n", option_index);
+                    break;
+            case 'l':
+                if (convert_uint32_t(optarg, latency) != 0) {
+                    return 1;
+                }
+                printf("latency: %s\n", optarg);
+                printf("option index: %d\n", option_index);
+                break;
+            case 'f':
+                if (!validate_write(optarg)) {
+                    fprintf(stderr, "Invalid argument: %s is not a valid file", optarg);
+                    return 1;
+                }
+                *trace_file = optarg;
+                break;
+            case 't':
+                if (!validate_write(optarg)) {
+                    fprintf(stderr, "Invalid argument: %s is not a valid file", optarg);
+                    return 1;
+                }
+                *terminal_file = optarg;
+                break;
+            case '?':
+                // Unknown option
+                fprintf(stderr, "Unknown option: -%c\n", optopt);
+                return 1;
+            default:
+                // This should not happen
+                fprintf(stderr, "Unexpected error while parsing options.\n");
+                return 1;
+        }
+    }
+
+    if (optind >= argc) {
+        fprintf(stderr, "No input file specified.\n");
+        return 1;
+    }
+
+    while (optind < argc) {
+        if (*input_file != NULL) {
+            fprintf(stderr, "Too many input files specified.\n");
+            return 1;
+        }
+        *input_file = argv[optind];
+        optind++;
+    }
+
+    return 0;
+}
+
+FILE* validate_and_open_read(const char *path) {
+    FILE* file;
+    if (!(file = fopen(path, "r"))) {
+        return NULL;
+    }
+
+    struct stat statbuf;
+    if (fstat(fileno(file), &statbuf)) {
+        fclose(file);
+        return NULL;
+    }
+    if (!S_ISREG(statbuf.st_mode) || statbuf.st_size <= 0) {
+        fclose(file);
+        return NULL;
+    }
+    return file;
+}
+
 
 int main(int argc, char* argv[]) {
+
+    char* input_file = NULL;
+    char* terminal_file = NULL;
+    char* trace_file = NULL;
+    uint32_t cycles = 0;
+    uint32_t latency = 0;
+    char terminalToStdout = 1;
+
+    // command line parsing
+    int result = parse_cli(argc, argv, &input_file, &terminal_file, &trace_file, &cycles, &latency);
+    if (result != 0 || input_file == NULL) {
+        printf("Error: invalid result after parsing\n");
+        return result;
+    }
+
+    // when terminal file was given setting terminalToStdout to 0
+    if (terminal_file != NULL) {
+        terminalToStdout = 0;
+    }
+
+    // read input file to buffer
+    FILE* file = validate_and_open_read(input_file);
+    if (file == NULL) {
+        fprintf(stderr, "Failed to open the input file %s\n", input_file);
+        return 1;
+    }
+    fseek(file, 0, SEEK_END);
+    long file_size = ftell(file);
+    fseek(file, 0, SEEK_SET);
+
+    char* input = (char*)malloc(file_size + 1);
+    if (input == NULL) {
+        fprintf(stderr, "Failed to allocate memory for input file.\n");
+        fclose(file);
+        return 1;
+    }
+    fread(input, 1, file_size, file);
+    fclose(file);
+    input[file_size] = '\0'; // Null-terminate the string
+
+    // convert buffer to uint32_t* instructions
+    // first element of instructions array saves number of saved uint32_t numbers
+    size_t instr_size = (file_size/33)*sizeof(uint32_t);
+    uint32_t* instructions = (uint32_t*)malloc(instr_size + 1);
+    if (instructions == NULL) {
+        fprintf(stderr, "Failed to allocate memory for instructions.\n");
+        return 1;
+    }
+
+    char* ptr = input;
+    int index = 1;
+    instructions[0] = (uint32_t)instr_size;
+    while (*ptr != '\0') {
+        uint32_t instr = 0;
+        for (int i = 0; i < 32; i++) {
+            instr = (instr << 1) + (ptr[0] == '1' ? 1 : 0);
+            ptr++;
+        }
+        instructions[index] = instr;
+        index++;
+        ptr++;
+    }
+    // run simulation 
+    struct Result simulation_result = run_simulation(cycles, trace_file, instructions, terminalToStdout, latency);
+
+    // write output from results in a terminal file
+    if ( terminalToStdout == 1 && simulation_result.output != NULL) {
+        // TODO: write in file
+    }
+
+    printf("stdout: %d\n", terminalToStdout);
+    printf("cycles: %d\n", cycles);
+    printf("Failed Succesfully\n");
     return 0;
 }
