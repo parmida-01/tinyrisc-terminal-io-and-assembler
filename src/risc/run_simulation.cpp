@@ -1,6 +1,7 @@
 #include <systemc>
 #include "systemc.h"
 #include "result.h"
+#include <cstring>
 //#include "tinyRISC.hpp"
 //#include "tracefile.hpp"
 //#include "terminal.hpp" //um terminal zu testen
@@ -12,10 +13,12 @@ using namespace std; // um terminal zu testen
 // helpers
 void loadInstructions(std::map<uint32_t, uint32_t> initialMemory, uint32_t* instructions) {
     int instrLength = instructions[0];
+    std::cout << "L instr: " << instrLength << std::endl;
     uint32_t startAddress = 0x1000;
     for (int a = 0; a < instrLength; a++)
     {
         initialMemory[startAddress + (a * 4)] = instructions[a + 1];
+        std::cout << startAddress + (a * 4) << " : " << instructions[a+1] << std::endl;
     }
 }
 //
@@ -30,7 +33,9 @@ struct Result run_simulation(
     // load instructions from array to map
     std::map<uint32_t, uint32_t> initialMemory;
     loadInstructions(initialMemory, instructions);
-    /*
+
+    // TODO: run simulation
+/*
     // TODO: when terminal modul and its integration is ready find a way to set latency and terminalTOStdout
     // initialize tinyRISC
     uint32_t period = 1;
@@ -44,10 +49,14 @@ struct Result run_simulation(
     sc_start((int)cycles, SC_NS);
 */
     // implement analise in tiny RISC then read the results
+    // mallocate mamory for output
     // int cycles = tinyRisc.cycles
     // char* output = tinyRISC.output
     // int outs = tinyRISC.outs
-    struct Result result = {0, nullptr, 0};
+    char* output = (char*)malloc(10*sizeof(char));
+    char tmp[10] = {'y', 'a', 'h', '\0', 'e', 'l', 'o', 'n', 'o', '\0'};
+    std::memcpy(output, tmp, 10);
+    struct Result result = {0, nullptr, 2};
     return result;
 }
 
