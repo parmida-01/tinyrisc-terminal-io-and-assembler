@@ -23,14 +23,13 @@ SC_MODULE(TERMINAL)
     uint32_t latency;                      // configuration parameter,set from outside
     const uint32_t TERM_ADDR = 0xFFFFFFFF; // memory mapped io adress
     char terminalToStdout;                 // configuration parameter, if it should be written to file
-    char *buffer_output;                   // stores output for output file
-    size_t output_ptr;
+    std::vector<char> buffer_output;       // stores output for output file
 
     SC_CTOR(TERMINAL); // constructor sc_ctor -> no extra paramters, need configure function
 
-    TERMINAL(sc_module_name name, char terminalToStdout, uint32_t latency) : sc_module(name), terminalToStdout(terminalToStdout), latency(latency), output_ptr(0)
+    TERMINAL(sc_module_name name, char terminalToStdout, uint32_t latency) : sc_module(name), terminalToStdout(terminalToStdout), latency(latency)
     {
-        std::cout << 123 << std::endl;
+        std::cout << "initialisierung konstruktor" << std::endl;
         SC_THREAD(behaviour);
         sensitive << clk.pos();
         dont_initialize();
@@ -38,46 +37,61 @@ SC_MODULE(TERMINAL)
 
     void behaviour()
     {
+        int current_tick = 0;
+
+        end.write(false);
+        ready.write(true);
         while (true)
         {
             wait();
+            current_tick++;
 
-            end.write(false);
-            ready.write(true);
+            std::cout << current_tick << std::endl;
+            std::cout << "end:" << end.read() << "ready: " << ready.read() << std::endl;
 
             if (w.read() && addr.read() == TERM_ADDR)
             {                                       // checks if write to mmio adress
                 uint8_t byte = wdata.read() & 0xFF; // read lower byte of wdata (little endian)
 
-                            if (byte == 0)
+                if (byte == 0)
                 { // null terminal -> flushen & set end signal
                     std::cout << std::flush;
+                    buffer_output.push_back('\0');
 
                     end.write(true); // null terminal -> wait for next cycle
                     ready.write(true);
                 }
                 else
                 {
+                    ready.write(false);
+
+                    for (int i = 0; i < latency - 1; i++)
+                    {
+                        wait();
+                        current_tick++;
+
+                        std::cout << current_tick << std::endl;
+                        std::cout << "end:" << end.read() << "ready: " << ready.read() << std::endl;
+                    }
+
                     if (terminalToStdout == 1) // true
                     {
                         std::cout << (char)byte; // write to stdout
                     }
                     else
                     {
-                        buffer_output[output_ptr] = (char)byte; // write to output file
-                        output_ptr++;
+                        buffer_output.push_back((char)byte); // write to output file
                     }
 
-                    ready.write(false);
-
-                    for (int i = 0; i < latency; i++)
-                    {
-                        wait();
-                    }
                     ready.write(true);
                 }
             }
         }
+    }
+
+    std::vector<char> get_output() const
+    {
+        return buffer_output;
     }
 
     void output(char value)
@@ -93,7 +107,7 @@ SC_MODULE(TERMINAL)
         }
         if (terminalToStdout)
         {
-            buffer_output += value;
+            buffer_output.push_back(value);
         }
         else
         {
