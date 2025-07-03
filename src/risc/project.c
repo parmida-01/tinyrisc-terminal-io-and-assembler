@@ -76,16 +76,11 @@ int parse_cli(int argc, char** argv, char** input_file, char** terminal_file, ch
                 if (convert_uint32_t(optarg, cycles) != 0) {
                         return 1;
                     }
-
-                    printf("cycles: %s\n", optarg);
-                    printf("option index: %d\n", option_index);
                     break;
             case 'l':
                 if (convert_uint32_t(optarg, latency) != 0) {
                     return 1;
                 }
-                printf("latency: %s\n", optarg);
-                printf("option index: %d\n", option_index);
                 break;
             case 'f':
                 if (!validate_write(optarg)) {
@@ -200,7 +195,8 @@ int main(int argc, char* argv[]) {
 
     char* ptr = input;
     int index = 1;
-    instructions[0] = (uint32_t)instr_size;
+    // index 0 of the array instructions contains length of this array
+    instructions[0] = (uint32_t)(file_size/33);
     while (*ptr != '\0') {
         uint32_t instr = 0;
         for (int i = 0; i < 32; i++) {
@@ -211,16 +207,34 @@ int main(int argc, char* argv[]) {
         index++;
         ptr++;
     }
+
+    free(input);
     // run simulation 
     struct Result simulation_result = run_simulation(cycles, trace_file, instructions, terminalToStdout, latency);
 
+    free(instructions);
     // write output from results in a terminal file
-    if ( terminalToStdout == 1 && simulation_result.output != NULL) {
+    if ( terminalToStdout == 0 && simulation_result.output != NULL) {
         // TODO: write in file
+        file = fopen(terminal_file, "w");
+        if (file == NULL) {
+            fprintf(stderr, "Failed to open terminal file '%s'.\n", terminal_file);
+            free(simulation_result.output);
+            return 1;
+        }
+        char* output = simulation_result.output;
+        uint32_t outs = simulation_result.outs;
+        for (uint32_t i = 0; i < outs; i++) {
+            fprintf(file, "%s\n", output);
+            output += strlen(output) + 1;
+        }
+        fclose(file);
+        free(simulation_result.output);
     }
 
-    printf("stdout: %d\n", terminalToStdout);
-    printf("cycles: %d\n", cycles);
+    printf("Number of outputs to terminal: %d\n", simulation_result.outs);
+    printf("Number of cycles needed to run this program: %d\n", simulation_result.cycles);
+
     printf("Failed Succesfully\n");
     return 0;
 }
