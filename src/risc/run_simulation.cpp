@@ -1,16 +1,17 @@
 #include <systemc>
 #include "systemc.h"
 #include "result.h"
-//#include "tinyRISC.hpp"
-//#include "tracefile.hpp"
-//#include "terminal.hpp" //um terminal zu testen
+// #include "tinyRISC.hpp"
+// #include "tracefile.hpp"
+#include "terminal.hpp" //um terminal zu testen
 #include <iostream>     //um terminal zu testen
 #include <map>
 using namespace sc_core;
 using namespace std; // um terminal zu testen
 
 // helpers
-void loadInstructions(std::map<uint32_t, uint32_t> initialMemory, uint32_t* instructions) {
+void loadInstructions(std::map<uint32_t, uint32_t> initialMemory, uint32_t *instructions)
+{
     int instrLength = instructions[0];
     uint32_t startAddress = 0x1000;
     for (int a = 0; a < instrLength; a++)
@@ -51,17 +52,18 @@ struct Result run_simulation(
     return result;
 }
 
-int sc_main(int argc, char *argv[]) {
-    std::cout << "ERROR" << std::endl;
+int sc_main(int argc, char *argv[])
+{
+
     // change if u want to test tiny risc on its own
-    /*sc_clock clk("clk", 10, SC_NS);
+    sc_clock clk("clk", 10, SC_NS);
     sc_signal<uint32_t> addr;
     sc_signal<uint32_t> wdata;
     sc_signal<bool> w;
     sc_signal<bool> ready;
     sc_signal<bool> end;
 
-    TERMINAL terminal("terminal", 0, 10);
+    TERMINAL terminal("terminal", 1, 3);
     terminal.clk(clk);
     terminal.addr(addr);
     terminal.wdata(wdata);
@@ -69,11 +71,16 @@ int sc_main(int argc, char *argv[]) {
     terminal.ready(ready);
     terminal.end(end);
 
-    addr.write(0xFFFFFFFF);
-    wdata.write(72);
-    w.write(true);
-    sc_start(10, SC_NS);
+    sc_start(1, SC_NS);
 
-    cout << "\n Simulation beendet" << endl;*/
+    addr.write(0xFFFFFFFF);
+    wdata.write('A');
+    w.write(true);
+    sc_start(20, SC_NS);
+    wdata.write(0);
+    w.write(true);
+    sc_start(20, SC_NS);
+
+    cout << "\n Simulation beendet" << endl;
     return 0;
 }

@@ -55,7 +55,9 @@ SC_MODULE(TERMINAL)
 
                 if (byte == 0)
                 { // null terminal -> flushen & set end signal
+                    std::cout << "flushing:" << std::endl;
                     std::cout << std::flush;
+
                     buffer_output.push_back('\0');
 
                     end.write(true); // null terminal -> wait for next cycle
