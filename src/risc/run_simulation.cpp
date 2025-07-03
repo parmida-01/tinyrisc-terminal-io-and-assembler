@@ -1,22 +1,21 @@
 #include <systemc>
 #include "systemc.h"
-#include "result.hpp"
-#include "tinyRISC.hpp"
-#include "tracefile.hpp"
-#include "terminal.hpp" //um terminal zu testen
+#include "result.h"
+//#include "tinyRISC.hpp"
+//#include "tracefile.hpp"
+//#include "terminal.hpp" //um terminal zu testen
 #include <iostream>     //um terminal zu testen
 #include <map>
 using namespace sc_core;
 using namespace std; // um terminal zu testen
 
 // helpers
-void loadInstructions(std::map<uint32_t, uint32_t> initialMemory, uint32_t *instructions)
-{
-    int instrLength = sizeof(instructions) / sizeof(instructions[0]);
+void loadInstructions(std::map<uint32_t, uint32_t> initialMemory, uint32_t* instructions) {
+    int instrLength = instructions[0];
     uint32_t startAddress = 0x1000;
     for (int a = 0; a < instrLength; a++)
     {
-        initialMemory[startAddress + (a * 4)] = instructions[a];
+        initialMemory[startAddress + (a * 4)] = instructions[a + 1];
     }
 }
 //
@@ -31,9 +30,8 @@ struct Result run_simulation(
     // load instructions from array to map
     std::map<uint32_t, uint32_t> initialMemory;
     loadInstructions(initialMemory, instructions);
-
-    // TODO: when terminal modul and its integration is ready find a way to
-    // set latency and terminalTOStdout
+    /*
+    // TODO: when terminal modul and its integration is ready find a way to set latency and terminalTOStdout
     // initialize tinyRISC
     uint32_t period = 1;
     TINY_RISC risc("risc", initialMemory, period);
@@ -41,23 +39,22 @@ struct Result run_simulation(
     risc.reset(reset);
     reset.write(false);
 
-    // initialize tracefile when one exists ???
+    // TODO: initialize tracefile when one exists
 
     sc_start((int)cycles, SC_NS);
-
+*/
     // implement analise in tiny RISC then read the results
     // int cycles = tinyRisc.cycles
     // char* output = tinyRISC.output
     // int outs = tinyRISC.outs
-    Result result(0, nullptr, 0);
+    struct Result result = {0, nullptr, 0};
     return result;
 }
 
-int sc_main(int argc, char *argv[])
-{
-    // std::cout << "ERROR" << std::endl;
-    //  change if u want to test tiny risc on its own
-    sc_clock clk("clk", 10, SC_NS);
+int sc_main(int argc, char *argv[]) {
+    std::cout << "ERROR" << std::endl;
+    // change if u want to test tiny risc on its own
+    /*sc_clock clk("clk", 10, SC_NS);
     sc_signal<uint32_t> addr;
     sc_signal<uint32_t> wdata;
     sc_signal<bool> w;
@@ -77,6 +74,6 @@ int sc_main(int argc, char *argv[])
     w.write(true);
     sc_start(10, SC_NS);
 
-    cout << "\n Simulation beendet" << endl;
+    cout << "\n Simulation beendet" << endl;*/
     return 0;
 }

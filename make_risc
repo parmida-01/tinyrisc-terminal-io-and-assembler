@@ -1,9 +1,9 @@
 # make -f make_risc
 MAIN := src/risc/result.cpp
 
-ASSIGNMENT := $(addprefix include/risc/, tinyRISC.hpp main_memory.hpp cu.hpp register_file.hpp alu.hpp multiplexer.hpp pc.hpp) src/risc/result.hpp
+ASSIGNMENT := $(addprefix include/risc/, tinyRISC.hpp main_memory.hpp cu.hpp register_file.hpp alu.hpp multiplexer.hpp pc.hpp terminal.hpp) src/risc/result.hpp
 
-TARGET := tinyRISC
+TARGET := project
 
 # Path to your systemc installation
 SCPATH = $(SYSTEMC_HOME)
