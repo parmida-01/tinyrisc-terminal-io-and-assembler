@@ -70,8 +70,7 @@ int sc_main(int argc, char *argv[]) {
     sc_signal<bool> ready;
     sc_signal<bool> end;
 
-    TERMINAL *terminal("terminal");
-    terminal->configure(false, 10);
+    TERMINAL terminal("terminal", 0, 10);
     terminal.clk(clk);
     terminal.addr(addr);
     terminal.wdata(wdata);
@@ -79,26 +78,10 @@ int sc_main(int argc, char *argv[]) {
     terminal.ready(ready);
     terminal.end(end);
 
-    addr.write(0);
-    wdata.write(0);
-    w.write(false);
-
-    sc_start(10, SC_NS);
-
     addr.write(0xFFFFFFFF);
-    wdata.write('H');
+    wdata.write(72);
     w.write(true);
     sc_start(10, SC_NS);
-    w.write(false);
-
-    wdata.write(0);
-    w.write(true);
-
-    sc_start(10, SC_NS);
-
-    w.write(false);
-
-    sc_start(50, SC_NS);
 
     cout << "\n Simulation beendet" << endl;*/
     return 0;
