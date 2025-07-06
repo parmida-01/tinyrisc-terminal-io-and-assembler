@@ -12,6 +12,7 @@ using namespace sc_core;
 #include "alu.hpp"
 #include "multiplexer.hpp"
 #include "pc.hpp"
+#include "terminal.hpp"
 
 SC_MODULE(TINY_RISC)
 {
@@ -25,6 +26,7 @@ SC_MODULE(TINY_RISC)
   ALU alu;
   MAIN_MEMORY mm;
   CU cu;
+  TERMINAL terminal; // adds instance of terminal module
 
   MULTIPLEXER_I32 muxReg1;
   MULTIPLEXER_I32 muxReg2;
@@ -32,6 +34,7 @@ SC_MODULE(TINY_RISC)
   MULTIPLEXER_I32 muxMemAddr;
   MULTIPLEXER_I32 muxMemR;
   MULTIPLEXER_I32 muxAluRo;
+  MULTIPLEXER_I32 muxReady; // new multiplexer for ready signal terminal and mm
 
   sc_signal<uint32_t> rf_r1_muxReg1;
   sc_signal<uint32_t> muxReg1_r1_alu;
@@ -76,11 +79,22 @@ SC_MODULE(TINY_RISC)
   sc_signal<uint8_t> cu_select_muxRegW;
   sc_signal<uint8_t> cu_select_muxMemAddr;
 
+  // signals for terminal:
+  sc_signal<uint32_t> addr_terminal;
+  sc_signal<uint32_t> wdata_terminal;
+  sc_signal<bool> w_terminal;
+  sc_signal<bool> terminal_ready;
+  sc_signal<bool> terminal_end;
+
+  sc_signal<uint8_t> cu_select_muxReady; // sets if terminal or main memory
+
   SC_CTOR(TINY_RISC);
-  TINY_RISC(sc_module_name name, std::map<uint32_t, uint32_t> initialMemory, uint32_t period) : sc_module(name), clk("clk", period, SC_NS), initialMemory(initialMemory),
-                                                                                                pc("pc"), rf("rf"), alu("alu"), mm("mm"), cu("cu"),
-                                                                                                muxReg1("muxReg1", 1, 3), muxReg2("muxReg2", 1, 2), muxRegW("muxRegW", 2, 1),
-                                                                                                muxMemAddr("muxMemAddr", 2, 1), muxMemR("muxMemR", 1, 2), muxAluRo("muxAluRo", 1, 2)
+  // extended constructor with two parameters needed for terminal constructor
+  TINY_RISC(sc_module_name name, std::map<uint32_t, uint32_t> initialMemory, uint32_t period, char terminalToStdout, uint32_t terminalLatency) : sc_module(name), clk("clk", period, SC_NS), initialMemory(initialMemory),
+                                                                                                                                                 pc("pc"), rf("rf"), alu("alu"), mm("mm"), cu("cu"),
+                                                                                                                                                 muxReg1("muxReg1", 1, 3), muxReg2("muxReg2", 1, 2), muxRegW("muxRegW", 2, 1),
+                                                                                                                                                 muxMemAddr("muxMemAddr", 2, 1), muxMemR("muxMemR", 1, 2), muxAluRo("muxAluRo", 1, 2),
+                                                                                                                                                 terminal("terminal", terminalToStdout, terminalLatency), muxReady("muxReady", 2, 1)
   {
     rf.clk(clk);
     mm.clk(clk);
@@ -130,8 +144,8 @@ SC_MODULE(TINY_RISC)
     muxRegW.in[1](muxMemR_muxRegW);
     muxMemR.out[1](muxMemR_muxRegW);
     // 1.5
-    mm.ready.bind(mm_ready_cu);
-    cu.memready.bind(mm_ready_cu);
+    // mm.ready.bind(mm_ready_cu);  (old signals from mm to cu)
+    // cu.memready.bind(mm_ready_cu);
     mm.r.bind(cu_r_mm);
     cu.rmem.bind(cu_r_mm);
     mm.w.bind(cu_w_mm);
@@ -166,6 +180,24 @@ SC_MODULE(TINY_RISC)
     cu.msource.bind(cu_select_muxMemAddr);
     muxMemAddr.select.bind(cu_select_muxMemAddr);
 
+    // terminal signals:
+    terminal.clk(clk);
+    terminal.addr(addr_terminal);
+    terminal.wdata(wdata_terminal);
+    terminal.w(w_terminal);
+    terminal.ready(terminal_ready);
+    terminal.end(terminal_end);
+
+    addr_terminal.bind(cu_addr_muxMemAddr);
+    wdata_terminal.bind(muxReg2_wdata_mm);
+    w_terminal.bind(cu_w_mm);
+
+    muxReady.in[0](mm_ready_cu);
+    muxReady.in[1](terminal_ready);
+    muxReady.out[0](cu.memready);
+    muxReady.select.bind(cu_select_muxReady);
+    cu.select.bind(cu_select_muxReady);
+
     doReset();
     SC_THREAD(behaviour);
     sensitive << clk.posedge_event();
@@ -195,6 +227,11 @@ SC_MODULE(TINY_RISC)
     {
       mm.set(it->first, it->second);
     }
+  }
+
+  std::vector<char> get_output()
+  {
+    return terminal.get_output(); // get_output from terminal.hpp
   }
 
   uint32_t getMemoryValue(uint32_t address)

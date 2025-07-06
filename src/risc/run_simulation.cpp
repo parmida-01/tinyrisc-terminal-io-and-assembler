@@ -4,8 +4,8 @@
 #include <cstring>
 // #include "tinyRISC.hpp"
 // #include "tracefile.hpp"
-// #include "terminal.hpp" //um terminal zu testen
-#include <iostream> //um terminal zu testen
+#include "terminal.hpp" //um terminal zu testen
+#include <iostream>     //um terminal zu testen
 #include <map>
 using namespace sc_core;
 using namespace std; // um terminal zu testen

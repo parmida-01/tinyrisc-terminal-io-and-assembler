@@ -91,7 +91,8 @@ SC_MODULE(TERMINAL)
         }
     }
 
-    std::vector<char> get_output() const
+    // return copy of vector
+    std::vector<char> get_output()
     {
         return buffer_output;
     }
