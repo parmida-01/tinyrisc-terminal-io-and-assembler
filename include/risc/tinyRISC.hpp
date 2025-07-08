@@ -34,7 +34,7 @@ SC_MODULE(TINY_RISC)
   MULTIPLEXER_I32 muxMemAddr;
   MULTIPLEXER_I32 muxMemR;
   MULTIPLEXER_I32 muxAluRo;
-  MULTIPLEXER_I32 muxReady; // new multiplexer for ready signal terminal and mm
+  MULTIPLEXER_BOOLEAN muxReady; // new multiplexer for ready signal terminal and mm
 
   sc_signal<uint32_t> rf_r1_muxReg1;
   sc_signal<uint32_t> muxReg1_r1_alu;
@@ -80,11 +80,9 @@ SC_MODULE(TINY_RISC)
   sc_signal<uint8_t> cu_select_muxMemAddr;
 
   // signals for terminal:
-  sc_signal<uint32_t> addr_terminal;
-  sc_signal<uint32_t> wdata_terminal;
-  sc_signal<bool> w_terminal;
   sc_signal<bool> terminal_ready;
   sc_signal<bool> terminal_end;
+  sc_signal<bool> muxReady_to_cu;
 
   sc_signal<uint8_t> cu_select_muxReady; // sets if terminal or main memory
 
@@ -144,8 +142,8 @@ SC_MODULE(TINY_RISC)
     muxRegW.in[1](muxMemR_muxRegW);
     muxMemR.out[1](muxMemR_muxRegW);
     // 1.5
-    // mm.ready.bind(mm_ready_cu);  (old signals from mm to cu)
-    // cu.memready.bind(mm_ready_cu);
+    mm.ready.bind(mm_ready_cu);
+    // cu.memready.bind(mm_ready_cu); (old signals from mm to cu)
     mm.r.bind(cu_r_mm);
     cu.rmem.bind(cu_r_mm);
     mm.w.bind(cu_w_mm);
@@ -182,19 +180,16 @@ SC_MODULE(TINY_RISC)
 
     // terminal signals:
     terminal.clk(clk);
-    terminal.addr(addr_terminal);
-    terminal.wdata(wdata_terminal);
-    terminal.w(w_terminal);
+    terminal.addr(muxMemAddr_addr_mm);
+    terminal.wdata(muxReg2_wdata_mm);
+    terminal.w(cu_w_mm);
     terminal.ready(terminal_ready);
     terminal.end(terminal_end);
 
-    addr_terminal.bind(cu_addr_muxMemAddr);
-    wdata_terminal.bind(muxReg2_wdata_mm);
-    w_terminal.bind(cu_w_mm);
-
     muxReady.in[0](mm_ready_cu);
     muxReady.in[1](terminal_ready);
-    muxReady.out[0](cu.memready);
+    muxReady.out[0](muxReady_to_cu);
+    cu.memready.bind(muxReady_to_cu);
     muxReady.select.bind(cu_select_muxReady);
     cu.select.bind(cu_select_muxReady);
 

@@ -64,6 +64,9 @@ int sc_main(int argc, char *argv[])
 {
 
     // change if u want to test tiny risc on its own
+
+    // tests terminal isolated:
+    /*
     sc_clock clk("clk", 10, SC_NS);
     sc_signal<uint32_t> addr;
     sc_signal<uint32_t> wdata;
@@ -90,5 +93,28 @@ int sc_main(int argc, char *argv[])
     sc_start(20, SC_NS);
 
     cout << "\n Simulation beendet" << endl;
+    return 0;
+    */
+
+    // test tinyRISC:
+
+    std::map<uint32_t, uint32_t> memory = {{0x00, 0x12345678}};
+    sc_clock clk("clk", 10, SC_NS);
+    sc_signal<bool> reset;
+
+    TINY_RISC risc("risc", memory, 10, 1, 3);
+
+    risc.reset(reset);
+
+    sc_start(500, SC_NS);
+
+    std::vector<char> output = risc.get_output();
+    std::cout << "Terminal output: \n";
+    for (char c : output)
+    {
+        std::cout << c;
+    }
+    std::cout << std::endl;
+
     return 0;
 }
