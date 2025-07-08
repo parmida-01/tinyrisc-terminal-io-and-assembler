@@ -8,7 +8,7 @@ a.out
 *.o
 
 #Editor/IDE files 
-.vscode/
+.vscode
 .vscode/settings.json
 # Ignore testing files 
 in.asm

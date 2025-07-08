@@ -49,14 +49,20 @@ struct Result run_simulation(
         sc_start(clock_cycles, SC_NS);
     
     // implement analise in tiny RISC then read the results
+    
+    uint32_t run_cycles = 0; // risc.cycles
+    uint32_t outs = 0; // risc.outs
+
     // mallocate mamory for output
-    // int cycles = tinyRisc.cycles
-    // char* output = tinyRISC.output
-    // int outs = tinyRISC.outs
-    char *output = (char *)malloc(10 * sizeof(char));
-    char tmp[10] = {'y', 'a', 'h', '\0', 'e', 'l', 'o', 'n', 'o', '\0'};
-    std::memcpy(output, tmp, 10);
-    struct Result result = {0, nullptr, 2};
+    std::vector<char> terminal_output = risc.get_output();
+    size_t output_size = terminal_output.size();
+    char* output = nullptr;
+    if (output_size > 0) {
+        output = (char *)malloc(output_size * sizeof(char));
+        std::memcpy(output, terminal_output.data(), output_size);
+    }
+    
+    struct Result result = {run_cycles, output, outs};
     return result;
 }
 
