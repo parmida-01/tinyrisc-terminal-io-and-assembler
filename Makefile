@@ -1,31 +1,35 @@
-# ---------------------------------------
-# CONFIGURATION BEGIN
-# ---------------------------------------
+# assembler setup
+MAIN_A := src/assembler/main_assembler.c
 
-# entry point for the program and target name
-C_SRCS = src/risc/project.c
-CPP_SRCS = src/risc/run_simulation.cpp
+ASSIGNMENT_A := src/assembler/assembler.c
 
-# Object files
+INCLUDE_A := include/assembler
+
+SOURCES_A := $(MAIN_A) $(ASSIGNMENT_A)
+
+TARGET_A := assembler
+
+# project setup
+C_SRCS := src/risc/project.c
+
+CPP_SRCS := src/risc/run_simulation.cpp
+
+INCLUDE_P := include/risc
+
 C_OBJS = $(C_SRCS:.c=.o)
 CPP_OBJS = $(CPP_SRCS:.cpp=.o)
 
-# assignment task file
-HEADERS := src/risc/result.h
-
-# target name
-TARGET := tst
+TARGET_P := project
 
 # Path to your systemc installation
 SCPATH = $(SYSTEMC_HOME)
 
 # Additional flags for the compiler
-CXXFLAGS := -std=c++14 -Ierc/risc -Iinclude/risc  -I$(SCPATH)/include -L$(SCPATH)/lib -lsystemc -lm
+CFLAGS := -I$(INCLUDE_A) -I$(INCLUDE_P)
 
+CXXFLAGS := -std=c++14  -I$(SCPATH)/include -L$(SCPATH)/lib -lsystemc -lm
 
-# ---------------------------------------
-# CONFIGURATION END
-# ---------------------------------------
+CXXFLAGS += -I$(INCLUDE_P)
 
 # Determine if clang or gcc is available
 CXX := $(shell command -v g++ || command -v clang++)
@@ -42,13 +46,28 @@ endif
 UNAME_S := $(shell uname -s)
 
 ifneq ($(UNAME_S), Darwin)
-    CXXFLAGS += -Wl,-rpath=$(SCPATH)/lib
+    CXXFLAGS += -Wl,-rpath="$(SCPATH)/lib"
 endif
 
-
-# Default to release build for both app and library
+# default build
 all: debug
 
+# Debug build
+debug: CFLAGS += -g
+debug: CXXFLAGS += -g
+debug: $(TARGET_A) $(TARGET_P)
+
+# Release build
+release: CFLAGS += -O2
+release: CXXFLAGS += -O2
+release: $(TARGET_A) $(TARGET_P)
+
+# recepie for building assembler
+$(TARGET_A): $(SOURCES_A)
+	$(CC) $(CFLAGS) -o $@ $(SOURCES_A)
+
+
+# building project
 # Rule to compile .c files to .o files
 %.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@
@@ -57,21 +76,20 @@ all: debug
 %.o: %.cpp
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-# Debug build
-debug: CXXFLAGS += -g
-debug: $(TARGET)
+# Rule to link object files to executable for project
+$(TARGET_P): $(C_OBJS) $(CPP_OBJS)
+	$(CXX) $(CXXFLAGS) $(C_OBJS) $(CPP_OBJS) $(LDFLAGS) -o $(TARGET_P)
 
-# Release build
-release: CXXFLAGS += -O2
-release: $(TARGET)
 
-# Rule to link object files to executable
-$(TARGET): $(C_OBJS) $(CPP_OBJS)
-	$(CXX) $(CXXFLAGS) $(C_OBJS) $(CPP_OBJS) $(LDFLAGS) -o $(TARGET)
+# temp for testing
+asan: CFLAGS += -fsanitize=address -g
+asan: CXXFLAGS += -fsanitize=address -g
+asan: clean $(TARGET_A) $(TARGET_P)
 
 # clean up
 clean:
-	rm -f $(TARGET)
-	rm -rf *.o
+	rm -f $(TARGET_A)
+	rm -f $(TARGET_P)
+	rm -rf src/risc/*.o
 
 .PHONY: all debug release clean

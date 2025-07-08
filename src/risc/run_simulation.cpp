@@ -1,8 +1,8 @@
 #include <systemc>
-#include "systemc.h"
+#include <systemc.h>
 #include "result.h"
 #include <cstring>
-// #include "tinyRISC.hpp"
+#include "tinyRISC.hpp"
 // #include "tracefile.hpp"
 #include "terminal.hpp" //um terminal zu testen
 #include <iostream>     //um terminal zu testen
@@ -35,20 +35,19 @@ struct Result run_simulation(
     std::map<uint32_t, uint32_t> initialMemory;
     loadInstructions(initialMemory, instructions);
 
-    // TODO: run simulation
-    /*
-        // TODO: when terminal modul and its integration is ready find a way to set latency and terminalTOStdout
+    //run simulation
         // initialize tinyRISC
         uint32_t period = 1;
-        TINY_RISC risc("risc", initialMemory, period);
+        TINY_RISC risc("risc", initialMemory, period, terminalToStdout, latency);
         sc_signal<bool> reset;
-        risc.reset(reset);
         reset.write(false);
+        risc.reset(reset);
+        
 
         // TODO: initialize tracefile when one exists
-
-        sc_start((int)cycles, SC_NS);
-    */
+        int clock_cycles = cycles;
+        sc_start(clock_cycles, SC_NS);
+    
     // implement analise in tiny RISC then read the results
     // mallocate mamory for output
     // int cycles = tinyRisc.cycles

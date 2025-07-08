@@ -148,8 +148,8 @@ int main(int argc, char* argv[]) {
     char* input_file = NULL;
     char* terminal_file = NULL;
     char* trace_file = NULL;
-    uint32_t cycles = 0;
-    uint32_t latency = 0;
+    uint32_t cycles = 10000;
+    uint32_t latency = 100;
     char terminalToStdout = 1;
 
     // command line parsing
@@ -215,13 +215,13 @@ int main(int argc, char* argv[]) {
     free(instructions);
     // write output from results in a terminal file
     if ( terminalToStdout == 0 && simulation_result.output != NULL) {
-        // TODO: write in file
         file = fopen(terminal_file, "w");
         if (file == NULL) {
             fprintf(stderr, "Failed to open terminal file '%s'.\n", terminal_file);
             free(simulation_result.output);
             return 1;
         }
+        // write output from char* to file
         char* output = simulation_result.output;
         uint32_t outs = simulation_result.outs;
         for (uint32_t i = 0; i < outs; i++) {
