@@ -112,7 +112,7 @@ char read_libraries(const char *path, char** input, size_t *input_size) {
     fseek(file, 0, SEEK_SET);
 
     // reallocate memory 
-    char *new_input = realloc(*input, *input_size + file_size + 1 + 1);
+    char *new_input = realloc(*input, *input_size + file_size + 2);
     if (new_input == NULL) {
         fprintf(stderr, "Failed to realloc input buffer.\n");
         fclose(file);
@@ -124,7 +124,7 @@ char read_libraries(const char *path, char** input, size_t *input_size) {
     size_t read_bytes = fread(*input + *input_size + 1, 1, file_size, file);
     fclose(file);
 
-    *input_size += read_bytes;
+    *input_size += read_bytes + 1;
 
     return 0;
 }

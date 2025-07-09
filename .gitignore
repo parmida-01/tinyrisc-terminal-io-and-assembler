@@ -12,3 +12,4 @@ a.out
 .vscode/settings.json
 # Ignore testing files 
 in.asm
+test/
