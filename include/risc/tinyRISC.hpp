@@ -21,6 +21,10 @@ SC_MODULE(TINY_RISC)
 
   std::map<uint32_t, uint32_t> initialMemory;
 
+  // variables needed in Result struct
+  uint32_t cycle_counter;
+  uint32_t end_counter;
+
   PC pc;
   REGISTER_FILE rf;
   ALU alu;
@@ -196,6 +200,9 @@ SC_MODULE(TINY_RISC)
     doReset();
     SC_THREAD(behaviour);
     sensitive << clk.posedge_event();
+
+    cycle_counter = 0;
+    end_counter = 0;
   }
 
   void behaviour()
@@ -203,6 +210,12 @@ SC_MODULE(TINY_RISC)
     while (true)
     {
       wait();
+      cycle_counter++;
+
+      if (terminal_end.read() == true)
+      {
+        end_counter++;
+      }
       if (reset.read())
       {
         doReset();
@@ -227,6 +240,16 @@ SC_MODULE(TINY_RISC)
   std::vector<char> get_output()
   {
     return terminal.get_output(); // get_output from terminal.hpp
+  }
+
+  uint32_t get_cycle_counter()
+  {
+    return cycle_counter;
+  }
+
+  uint32_t get_end_counter()
+  {
+    return end_counter;
   }
 
   uint32_t getMemoryValue(uint32_t address)
