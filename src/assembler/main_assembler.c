@@ -7,9 +7,7 @@
 
 #include "assembler.h"
 
-//the following code includes the example solution from "P4-Mini-Projekt Assemblierer"
-
-int parse_cli(int argc, char** argv, char** input_file, char** output_file) {
+int parse_cli(int argc, char** argv, char** input_file, char** output_file, char*** libs, int* libs_count) {
     static struct option long_options[] = {
         {"output", required_argument, 0, 'o'},
         {"help", no_argument, 0, 'h'},
@@ -45,15 +43,25 @@ int parse_cli(int argc, char** argv, char** input_file, char** output_file) {
         return 1;
     }
 
-    while (optind < argc) {
-        if (*input_file != NULL) {
-            fprintf(stderr, "Too many input files specified.\n");
+    // set input files
+    *input_file = argv[optind];
+    optind++;
+
+    // save paths to linked libraries in an array
+    if (optind < argc) {
+        *libs_count = argc - optind;
+        *libs = malloc(*libs_count * sizeof(char*));
+        if (*libs == NULL) {
+            fprintf(stderr, "Failed to allocate memory for liblaries log.\n");  
             return 1;
         }
-        *input_file = argv[optind];
-        optind++;
+        int i = 0;
+        while (optind < argc) {
+            (*libs)[i] = argv[optind];
+            optind++;
+            i++;
+        }
     }
-
     return 0;
 }
 
@@ -92,12 +100,43 @@ void to_binary(uint32_t num, char* str) {
     str[32] = '\0';
 }
 
+char read_libraries(const char *path, char** input, size_t *input_size) {
+    // TODO: check if library file has valid format *.S
+    FILE* file = validate_and_open_read(path);
+    if (file == NULL) {
+        fprintf(stderr, "Failed to open input file '%s'.\n", path);
+        return 1;
+    }
+    fseek(file, 0, SEEK_END);
+    long file_size = ftell(file);
+    fseek(file, 0, SEEK_SET);
+
+    // reallocate memory 
+    char *new_input = realloc(*input, *input_size + file_size + 1 + 1);
+    if (new_input == NULL) {
+        fprintf(stderr, "Failed to realloc input buffer.\n");
+        fclose(file);
+        return 1;
+    }
+    *input = new_input;
+
+    (*input)[*input_size] = '\n';
+    size_t read_bytes = fread(*input + *input_size + 1, 1, file_size, file);
+    fclose(file);
+
+    *input_size += read_bytes;
+
+    return 0;
+}
+
 int main(int argc, char** argv) {
 
     char* output_file = "a.out"; // Default output file name
     char* input_file = NULL;
+    char** libs = NULL;
+    int libs_count = 0;
 
-    int result = parse_cli(argc, argv, &input_file, &output_file);
+    int result = parse_cli(argc, argv, &input_file, &output_file, &libs, &libs_count);
     if (result != 0 || input_file == NULL) {
         return result;
     }
@@ -124,7 +163,20 @@ int main(int argc, char** argv) {
     }
     fread(input, 1, file_size, file);
     fclose(file);
-    input[file_size] = '\0'; // Null-terminate the string
+
+    // read libraries to input buffer
+    size_t input_size = file_size;
+    for (size_t i = 0; i < libs_count; i++) {
+        char* ptr = input + file_size + 1;
+        if (read_libraries(libs[i], &input, &input_size)) {
+            free(input);
+            free(libs);
+            return 1;
+        }
+    }
+
+    input[input_size] = '\0'; // Null-terminate the string
+    free(libs); 
     
     size_t output_size = assemble(input, NULL);
     if (output_size == 0) {
