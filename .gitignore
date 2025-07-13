@@ -13,3 +13,4 @@ a.out
 # Ignore testing files 
 in.asm
 test/
+.project.dSYM.icloud
