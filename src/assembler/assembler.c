@@ -66,7 +66,6 @@ int preprocess_code(char *code, label_t **labels, size_t *label_count)
         }
 
         // check if the whole line is a comment
-
         if (*line == '#')
         {
             memset(line, ' ', line_end - line);
@@ -485,7 +484,7 @@ char parse_single_instruction(char *name, char *o1, char *o2, char *o3, size_t *
             return 0;
         }
 
-        *result = pack(offset, 0, 0, rd, 0b1100011);
+        *result = pack(offset, 0, 0, rd, 0b1100111);
     }
     else
     {
