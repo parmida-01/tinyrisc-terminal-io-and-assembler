@@ -273,37 +273,6 @@ char parse_immediate_or_label(char *imm, size_t *result, int bits, label_t *labe
     return 1;
 }
 
-char parse_immediate(char *imm, size_t *result, int bits)
-{
-    if (imm[0] == '\0')
-    {
-        return 0;
-    }
-    char *endptr = NULL;
-    errno = 0;
-    if (imm[0] == '0' && imm[1] == 'x')
-    {
-        *result = strtol(imm + 2, &endptr, 16);
-    }
-    else if (imm[0] == '0' && imm[1] == 'b')
-    {
-        *result = strtol(imm + 2, &endptr, 2);
-    }
-    else
-    {
-        *result = strtol(imm, &endptr, 10);
-    }
-    if (*endptr != '\0' || errno == ERANGE)
-    {
-        return 0;
-    }
-    if (*result >= (1 << bits))
-    {
-        return 0;
-    }
-    return 1;
-}
-
 size_t pack(size_t rs2, size_t rs1, size_t funct, size_t rd, size_t opcode)
 {
     size_t result = opcode;
