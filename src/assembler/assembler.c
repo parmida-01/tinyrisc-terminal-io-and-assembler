@@ -65,6 +65,15 @@ int preprocess_code(char *code, label_t **labels, size_t *label_count)
             line_end = line + strlen(line);
         }
 
+        // check if the whole line is a comment
+
+        if (*line == '#')
+        {
+            memset(line, ' ', line_end - line);
+            line = line_end;
+            continue;
+        }
+
         // Check for label definition
         char *colon_pos = strchr(line, ':');
         if (colon_pos != NULL && colon_pos < line_end)
