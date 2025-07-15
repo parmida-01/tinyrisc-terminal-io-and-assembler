@@ -50,8 +50,8 @@ struct Result run_simulation(
     
     // implement analise in tiny RISC then read the results
     
-    uint32_t run_cycles = 0; // risc.cycles
-    uint32_t outs = 0; // risc.outs
+    uint32_t run_cycles = risc.get_cycle_counter(); // risc.cycles
+    uint32_t outs = risc.get_end_counter(); // risc.outs
 
     // mallocate mamory for output
     std::vector<char> terminal_output = risc.get_output();

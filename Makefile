@@ -25,7 +25,7 @@ TARGET_P := project
 SCPATH = $(SYSTEMC_HOME)
 
 # Additional flags for the compiler
-CFLAGS := -I$(INCLUDE_A) -I$(INCLUDE_P)
+CFLAGS := -std=c17 -I$(INCLUDE_A) -I$(INCLUDE_P)
 
 CXXFLAGS := -std=c++14  -I$(SCPATH)/include -L$(SCPATH)/lib -lsystemc -lm
 

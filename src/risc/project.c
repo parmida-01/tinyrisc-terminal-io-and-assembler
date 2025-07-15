@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <unistd.h>
 #include <stdlib.h>
 #include <stdint.h>
 #include <getopt.h>
@@ -70,7 +71,7 @@ int parse_cli(int argc, char** argv, char** input_file, char** terminal_file, ch
                 printf("  --terminal-file <file>    Specify termianl file, by default will be writen to local terminal\n");
                 printf("  --latency <uint32_t>      Specify the number of cycles needed for writing one walue to terminal\n");
                 printf("  --tf <file>               Specify tracefile");
-                printf("");
+                printf("\n");
                 return 0;
             case 'c':
                 if (convert_uint32_t(optarg, cycles) != 0) {
