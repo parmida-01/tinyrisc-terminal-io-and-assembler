@@ -167,7 +167,7 @@ int preprocess_code(char *code, label_t **labels, size_t *label_count)
 
         if (has_instruction)
         {
-            current_position++;
+            current_position += 4;
         }
 
         line = line_end;
@@ -186,9 +186,11 @@ size_t find_label_position(label_t *labels, size_t label_count, const char *name
     {
         if (strcmp(labels[i].name, name) == 0)
         {
+            fprintf(stderr, "find label position successfull\n");
             return labels[i].position;
         }
     }
+    fprintf(stderr, "find label position failed\n");
     return (size_t)-1;
 }
 
@@ -264,7 +266,9 @@ char parse_immediate_or_label(char *imm, size_t *result, int bits, label_t *labe
         return 0;
     }
 
-    *result = target - current_position - 1;
+    fprintf(stderr, "target: %zu, current: %zu\n", target, current_position);
+
+    *result = target - current_position;
 
     return 1;
 }
@@ -633,7 +637,7 @@ size_t assemble(const char *input, instruction_t *output)
             return 0;
         }
 
-        current_position++;
+        current_position += 4;
 
         if (output != NULL)
         {
