@@ -27,7 +27,8 @@ SC_MODULE(CU)
   sc_out<bool> we;
   sc_out<uint8_t> rsource;
   sc_out<uint8_t> msource;
-  sc_out<uint8_t> select; // decides if choose terminal or main memory
+  sc_out<uint8_t> select;    // decides if choose terminal or main memory
+  sc_out<uint8_t> selectReg; // used for both muxReg2 and muxReg1, in case of jal is one otherwise 0
 
   uint8_t lead;
   uint8_t rs1;
@@ -55,6 +56,7 @@ SC_MODULE(CU)
       we.write(false);
       pcenable.write(false);
       pcj.write(false);
+      selectReg.write(0);
 
       instructionFetch();
       instructionDecode();
@@ -113,6 +115,12 @@ SC_MODULE(CU)
     {
       op.write(5);
     }
+    else if (opcode == 0b1101111)
+    {
+      // jal needs to calculate pc + 4
+      selectReg.write(1);
+      op.write(4);
+    }
 
     wait();
   }
@@ -151,8 +159,8 @@ SC_MODULE(CU)
     {
       we.write(true);
       a3.write(rd);
-      // source is pc + 4
-      rsource.write(2);
+      // source is ALU pc + 4
+      rsource.write(0);
       // relative jump
       pcj.write(2);
       pcoffset.write(offset);
