@@ -35,6 +35,8 @@ SC_MODULE(CU)
   uint8_t rd;
   uint8_t funct;
   uint8_t opcode;
+  // for jal
+  uint8_t offset;
 
   bool lastOverflow;
 
@@ -89,6 +91,7 @@ SC_MODULE(CU)
     rs1 = (instruction >> 15) & 0b11111;
     rs2 = (instruction >> 20) & 0b11111;
     lead = (instruction >> 25) & 0b1111111;
+    offset = (instruction >> 20) & 0xFFF;
 
     a1.write(rs1);
     a2.write(rs2);
@@ -144,7 +147,17 @@ SC_MODULE(CU)
 
   void writeBack()
   {
-    if (opcode == 0b110011)
+    if (opcode == 0b1101111)
+    {
+      we.write(true);
+      a3.write(rd);
+      // source is pc + 4
+      rsource.write(2);
+      // relative jump
+      pcj.write(2);
+      pcoffset.write(offset);
+    }
+    else if (opcode == 0b110011)
     {
       we.write(true);
       a3.write(rd);
