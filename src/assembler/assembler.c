@@ -35,12 +35,12 @@ typedef struct
 // in a dynmacially allocated label table(label_t*).
 // Labels are detected by the ':' character and stripped from the code.
 // Comments starting with '#' are removed as well.
-void preprocess_code(char *code, label_t **labels, size_t *label_count)
+int preprocess_code(char *code, label_t **labels, size_t *label_count)
 {
     if (code == NULL || labels == NULL || label_count == NULL)
     {
         fprintf(stderr, "Invalid arguments to preprocess_code\n");
-        return;
+        return 0;
     }
 
     char *line = code;
@@ -83,17 +83,19 @@ void preprocess_code(char *code, label_t **labels, size_t *label_count)
                 if (*p == ' ' || *p == '\t')
                 {
                     has_internal_whitespace = true;
-                    break;
+                    fprintf(stderr, "The label has at least one internal whitespace\n");
+                    return 0;
                 }
             }
 
             bool is_valid_label = !has_internal_whitespace;
-            for (char *p = line; p < colon_pos; p++)
+            for (char *p = line; p <= last_non_space; p++)
             {
-                if (!isalnum((unsigned char)*p) && *p != '_')
+                if (!isdigit((unsigned char)*p) && !islower((unsigned char)*p) && *p != '_')
                 {
                     is_valid_label = false;
-                    break;
+                    fprintf(stderr, "The label has invalid characters.\n");
+                    return 0;
                 }
             }
 
@@ -109,6 +111,7 @@ void preprocess_code(char *code, label_t **labels, size_t *label_count)
                 if (after_colon < line_end && *after_colon != '#')
                 {
                     is_valid_label = false;
+                    return 0;
                 }
             }
 
@@ -120,7 +123,7 @@ void preprocess_code(char *code, label_t **labels, size_t *label_count)
                 if (new_labels == NULL)
                 {
                     fprintf(stderr, "Memory allocation failed\n");
-                    exit(EXIT_FAILURE);
+                    return 0;
                 }
                 *labels = new_labels;
 
@@ -131,7 +134,7 @@ void preprocess_code(char *code, label_t **labels, size_t *label_count)
                 if ((*labels)[*label_count].name == NULL)
                 {
                     fprintf(stderr, "Memory allocation failed\n");
-                    exit(EXIT_FAILURE);
+                    return 0;
                 }
 
                 strncpy((*labels)[*label_count].name, line, name_len);
@@ -173,6 +176,7 @@ void preprocess_code(char *code, label_t **labels, size_t *label_count)
             line++;
         }
     }
+    return 1;
 }
 
 // this function finds the position for a label via the look-up table
@@ -224,9 +228,9 @@ char parse_register(char *reg, size_t *result)
 // used in functions where a label could be addressed
 char parse_immediate_or_label(char *imm, size_t *result, int bits, label_t *labels, size_t label_count, size_t current_position)
 {
-    // check for null
     if (imm == NULL || imm[0] == '\0')
     {
+        fprintf(stderr, "parse failed at the beginning\n");
         return 0;
     }
     char *endptr = NULL;
@@ -255,6 +259,8 @@ char parse_immediate_or_label(char *imm, size_t *result, int bits, label_t *labe
     size_t target = find_label_position(labels, label_count, imm);
     if (target == (size_t)-1 || target <= current_position)
     {
+        fprintf(stderr, "Position of a label was wrong\n");
+
         return 0;
     }
 
@@ -316,17 +322,6 @@ char parse_single_instruction(char *name, char *o1, char *o2, char *o3, size_t *
             return 0;
         }
         *result = pack(0, reg_index, 0, reg_out, 0b0100011);
-    }
-    else if (strcmp(name, "li") == 0)
-    {
-        size_t immediate = 0;
-        size_t reg_out = 0;
-        if (!parse_register(o1, &reg_out) || !parse_immediate(o2, &immediate, 20))
-        {
-            return 0;
-        }
-        *result = pack((immediate & 0b1111100000000) >> 8, (immediate & 0b11111000) >> 3, immediate & 0b111, reg_out, 0b0100010);
-        *result |= (immediate & 0b11111110000000000000) >> 13 << 25;
     }
     else if (strcmp(name, "sd") == 0)
     {
@@ -498,11 +493,13 @@ char parse_single_instruction(char *name, char *o1, char *o2, char *o3, size_t *
         size_t offset = 0;
         if (!parse_register(o1, &rd))
         {
+            fprintf(stderr, "parse_register in jal failed\n");
             return 0;
         }
 
         if (!parse_immediate_or_label(o2, &offset, 12, labels, label_count, current_position))
         {
+            fprintf(stderr, "parse_immediate_or_label in jal failed\n");
             return 0;
         }
 
@@ -530,7 +527,17 @@ size_t assemble(const char *input, instruction_t *output)
     label_t *labels = NULL;
     size_t label_count = 0;
 
-    preprocess_code(code, &labels, &label_count);
+    if (!preprocess_code(code, &labels, &label_count))
+    {
+        for (size_t i = 0; i < label_count; i++)
+        {
+            free(labels[i].name);
+        }
+        free(labels);
+        free(code);
+        fprintf(stderr, "Processing the code failed\n");
+        return 0;
+    }
 
     char *last_new_line = code;
     size_t current_position = 0;
@@ -625,6 +632,9 @@ size_t assemble(const char *input, instruction_t *output)
             fprintf(stderr, "Invalid instruction format\n");
             return 0;
         }
+
+        current_position++;
+
         if (output != NULL)
         {
             output[count] = instruction;
