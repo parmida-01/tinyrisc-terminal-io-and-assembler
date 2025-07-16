@@ -29,7 +29,6 @@ SC_MODULE(TERMINAL)
 
     TERMINAL(sc_module_name name, char terminalToStdout, uint32_t latency) : sc_module(name), terminalToStdout(terminalToStdout), latency(latency)
     {
-        std::cout << "initialisierung konstruktor" << std::endl;
         SC_THREAD(behaviour);
         sensitive << clk.pos();
         dont_initialize();
@@ -44,18 +43,14 @@ SC_MODULE(TERMINAL)
         while (true)
         {
             wait();
-            current_tick++;
-
-            std::cout << current_tick << std::endl;
-            std::cout << "end:" << end.read() << "ready: " << ready.read() << std::endl;
-
+            
             if (w.read() && addr.read() == TERM_ADDR)
             {                                       // checks if write to mmio adress
                 uint8_t byte = wdata.read() & 0xFF; // read lower byte of wdata (little endian)
 
                 if (byte == 0)
                 { // null terminal -> flushen & set end signal
-                    std::cout << "flushing:" << std::endl;
+  
                     std::cout << std::flush;
 
                     buffer_output.push_back('\0');
@@ -70,10 +65,7 @@ SC_MODULE(TERMINAL)
                     for (int i = 0; i < latency - 1; i++)
                     {
                         wait();
-                        current_tick++;
 
-                        std::cout << current_tick << std::endl;
-                        std::cout << "end:" << end.read() << "ready: " << ready.read() << std::endl;
                     }
 
                     if (terminalToStdout == 1) // true
