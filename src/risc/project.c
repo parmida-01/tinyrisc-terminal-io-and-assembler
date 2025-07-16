@@ -47,6 +47,28 @@ char validate_write(const char *path) {
     return 1;
 }
 
+char validate_tracefile(char *path) {
+    //TODO: finish 
+    char* file_type = path;
+    int i = 0;
+    while (*(path + i) != '\0') {
+        if(*(path + i) == '.') {
+            file_type = path + i;
+        }
+        i++;
+    }
+    if (*(path + i) != '\0') {
+        fprintf(stderr, "Error by validating tracefile %s\n", path);
+        return 0;
+    }
+    if (strcmp(file_type, ".vcd")) {
+        fprintf(stderr, "Invalid file type of tracefile %s. Tracefile has to be of type .vcd.\n", path);
+        return 0;
+    }
+    *(path + i) = '\0';
+    return 1;
+}
+
 // commend line parsing
 int parse_cli(int argc, char** argv, char** input_file, char** terminal_file, char** trace_file, uint32_t* cycles, uint32_t* latency) {
     static struct option long_options[] = {
@@ -85,14 +107,14 @@ int parse_cli(int argc, char** argv, char** input_file, char** terminal_file, ch
                 break;
             case 'f':
                 if (!validate_write(optarg)) {
-                    fprintf(stderr, "Invalid argument: %s is not a valid file", optarg);
+                    fprintf(stderr, "Invalid argument: %s is not a valid file\n", optarg);
                     return 1;
                 }
                 *trace_file = optarg;
                 break;
             case 't':
                 if (!validate_write(optarg)) {
-                    fprintf(stderr, "Invalid argument: %s is not a valid file", optarg);
+                    fprintf(stderr, "Invalid argument: %s is not a valid file\n", optarg);
                     return 1;
                 }
                 *terminal_file = optarg;

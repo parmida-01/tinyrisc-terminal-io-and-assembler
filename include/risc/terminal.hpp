@@ -46,8 +46,8 @@ SC_MODULE(TERMINAL)
             wait();
             current_tick++;
 
-            std::cout << current_tick << std::endl;
-            std::cout << "end:" << end.read() << "ready: " << ready.read() << std::endl;
+            //std::cout << current_tick << std::endl;
+            //std::cout << "end:" << end.read() << "ready: " << ready.read() << std::endl;
 
             if (w.read() && addr.read() == TERM_ADDR)
             {                                       // checks if write to mmio adress
@@ -72,8 +72,8 @@ SC_MODULE(TERMINAL)
                         wait();
                         current_tick++;
 
-                        std::cout << current_tick << std::endl;
-                        std::cout << "end:" << end.read() << "ready: " << ready.read() << std::endl;
+                        //std::cout << current_tick << std::endl;
+                        //std::cout << "end:" << end.read() << "ready: " << ready.read() << std::endl;
                     }
 
                     if (terminalToStdout == 1) // true
