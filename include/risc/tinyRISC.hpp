@@ -90,6 +90,10 @@ SC_MODULE(TINY_RISC)
 
   sc_signal<uint8_t> cu_select_muxReady; // sets if terminal or main memory
 
+  // signals for jal
+  sc_signal<uint8_t> cu_select_muxReg; // 1 : jal, 0: all other instructions
+  sc_signal<uint32_t> const_four;
+
   SC_CTOR(TINY_RISC);
   // extended constructor with two parameters needed for terminal constructor
   TINY_RISC(sc_module_name name, std::map<uint32_t, uint32_t> initialMemory, uint32_t period, char terminalToStdout, uint32_t terminalLatency) : sc_module(name), clk("clk", period, SC_NS), initialMemory(initialMemory),
@@ -173,8 +177,6 @@ SC_MODULE(TINY_RISC)
     muxReg2.select.bind(muxReg2_select);
     muxMemR.select.bind(muxMemR_select);
     muxAluRo.select.bind(muxAluRo_select);
-    muxReg1_select.write(0);
-    muxReg2_select.write(0);
     muxMemR_select.write(0);
     muxAluRo_select.write(0);
     cu.rsource.bind(cu_select_muxRegW);
@@ -196,6 +198,17 @@ SC_MODULE(TINY_RISC)
     cu.memready.bind(muxReady_to_cu);
     muxReady.select.bind(cu_select_muxReady);
     cu.select.bind(cu_select_muxReady);
+
+    // jal extension
+    // ALU needs to be able to calculate pc + 4
+    //  + 4
+    const_four.write(4);
+    muxReg2.in[1](const_four);
+    muxReg2_select.bind(cu_select_muxReg);
+    // pcin
+    muxReg1.in[1](pc_pc_cu);
+    muxReg1_select.bind(cu_select_muxReg);
+    cu.selectReg.bind(cu_select_muxReg);
 
     doReset();
     SC_THREAD(behaviour);

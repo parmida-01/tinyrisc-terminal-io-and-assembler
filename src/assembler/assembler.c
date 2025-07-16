@@ -65,6 +65,14 @@ int preprocess_code(char *code, label_t **labels, size_t *label_count)
             line_end = line + strlen(line);
         }
 
+        // check if the whole line is a comment
+        if (*line == '#')
+        {
+            memset(line, ' ', line_end - line);
+            line = line_end;
+            continue;
+        }
+
         // Check for label definition
         char *colon_pos = strchr(line, ':');
         if (colon_pos != NULL && colon_pos < line_end)
@@ -273,37 +281,6 @@ char parse_immediate_or_label(char *imm, size_t *result, int bits, label_t *labe
     return 1;
 }
 
-char parse_immediate(char *imm, size_t *result, int bits)
-{
-    if (imm[0] == '\0')
-    {
-        return 0;
-    }
-    char *endptr = NULL;
-    errno = 0;
-    if (imm[0] == '0' && imm[1] == 'x')
-    {
-        *result = strtol(imm + 2, &endptr, 16);
-    }
-    else if (imm[0] == '0' && imm[1] == 'b')
-    {
-        *result = strtol(imm + 2, &endptr, 2);
-    }
-    else
-    {
-        *result = strtol(imm, &endptr, 10);
-    }
-    if (*endptr != '\0' || errno == ERANGE)
-    {
-        return 0;
-    }
-    if (*result >= (1 << bits))
-    {
-        return 0;
-    }
-    return 1;
-}
-
 size_t pack(size_t rs2, size_t rs1, size_t funct, size_t rd, size_t opcode)
 {
     size_t result = opcode;
@@ -321,7 +298,7 @@ char parse_single_instruction(char *name, char *o1, char *o2, char *o3, size_t *
     {
         size_t reg_index = 0;
         size_t reg_out = 0;
-        if (!parse_register(o1, &reg_out) || !parse_register(o2, &reg_index))
+        if (!parse_register(o1, &reg_out) || !parse_register(o2, &reg_index) || *o3 != '\0')
         {
             return 0;
         }
@@ -331,7 +308,7 @@ char parse_single_instruction(char *name, char *o1, char *o2, char *o3, size_t *
     {
         size_t reg_index = 0;
         size_t reg_in = 0;
-        if (!parse_register(o1, &reg_in) || !parse_register(o2, &reg_index))
+        if (!parse_register(o1, &reg_in) || !parse_register(o2, &reg_index) || *o3 != '\0')
         {
             return 0;
         }
@@ -341,7 +318,7 @@ char parse_single_instruction(char *name, char *o1, char *o2, char *o3, size_t *
     {
         size_t reg_in = 0;
         size_t reg_out = 0;
-        if (!parse_register(o1, &reg_out) || !parse_register(o2, &reg_in))
+        if (!parse_register(o1, &reg_out) || !parse_register(o2, &reg_in) || *o3 != '\0')
         {
             return 0;
         }
@@ -395,7 +372,7 @@ char parse_single_instruction(char *name, char *o1, char *o2, char *o3, size_t *
     {
         size_t reg_in = 0;
         size_t reg_out = 0;
-        if (!parse_register(o1, &reg_out) || !parse_register(o2, &reg_in))
+        if (!parse_register(o1, &reg_out) || !parse_register(o2, &reg_in) || *o3 != '\0')
         {
             return 0;
         }
@@ -404,7 +381,7 @@ char parse_single_instruction(char *name, char *o1, char *o2, char *o3, size_t *
     else if (strcmp(name, "j") == 0)
     {
         size_t reg_in = 0;
-        if (!parse_register(o1, &reg_in))
+        if (!parse_register(o1, &reg_in) || *o2 != '\0' || *o3 != '\0')
         {
             return 0;
         }
@@ -416,11 +393,7 @@ char parse_single_instruction(char *name, char *o1, char *o2, char *o3, size_t *
         size_t reg_a = 0;
         size_t reg_b = 0;
         size_t imm = 0;
-        if (!parse_register(o1, &reg_a))
-        {
-            return 0;
-        }
-        if (!parse_register(o2, &reg_b))
+        if (!parse_register(o1, &reg_a) || !parse_register(o2, &reg_b))
         {
             return 0;
         }
@@ -436,11 +409,7 @@ char parse_single_instruction(char *name, char *o1, char *o2, char *o3, size_t *
         size_t reg_a = 0;
         size_t reg_b = 0;
         size_t imm = 0;
-        if (!parse_register(o1, &reg_a))
-        {
-            return 0;
-        }
-        if (!parse_register(o2, &reg_b))
+        if (!parse_register(o1, &reg_a) || !parse_register(o2, &reg_b))
         {
             return 0;
         }
@@ -456,11 +425,7 @@ char parse_single_instruction(char *name, char *o1, char *o2, char *o3, size_t *
         size_t reg_a = 0;
         size_t reg_b = 0;
         size_t imm = 0;
-        if (!parse_register(o1, &reg_a))
-        {
-            return 0;
-        }
-        if (!parse_register(o2, &reg_b))
+        if (!parse_register(o1, &reg_a) || !parse_register(o2, &reg_b))
         {
             return 0;
         }
@@ -476,11 +441,7 @@ char parse_single_instruction(char *name, char *o1, char *o2, char *o3, size_t *
         size_t reg_a = 0;
         size_t reg_b = 0;
         size_t imm = 0;
-        if (!parse_register(o1, &reg_a))
-        {
-            return 0;
-        }
-        if (!parse_register(o2, &reg_b))
+        if (!parse_register(o1, &reg_a) || !parse_register(o2, &reg_b))
         {
             return 0;
         }
@@ -495,7 +456,7 @@ char parse_single_instruction(char *name, char *o1, char *o2, char *o3, size_t *
     { // jal function extension
         size_t rd = 0;
         size_t offset = 0;
-        if (!parse_register(o1, &rd))
+        if (!parse_register(o1, &rd) || *o3 != '\0')
         {
             fprintf(stderr, "parse_register in jal failed\n");
             return 0;
@@ -507,7 +468,7 @@ char parse_single_instruction(char *name, char *o1, char *o2, char *o3, size_t *
             return 0;
         }
 
-        *result = pack(offset, 0, 0, rd, 0b1100011);
+        *result = pack(offset, 0, 0, rd, 0b1101111);
     }
     else
     {
