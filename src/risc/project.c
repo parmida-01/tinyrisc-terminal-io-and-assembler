@@ -187,8 +187,8 @@ int main(int argc, char* argv[]) {
 
     // convert buffer to uint32_t* instructions
     // first element of instructions array saves number of saved uint32_t numbers
-    size_t instr_size = (file_size/33)*sizeof(uint32_t);
-    uint32_t* instructions = (uint32_t*)malloc(instr_size + 1);
+    size_t instr_size = (file_size/33);
+    uint32_t* instructions = (uint32_t*)malloc((instr_size + 1)*sizeof(uint32_t));
     if (instructions == NULL) {
         fprintf(stderr, "Failed to allocate memory for instructions.\n");
         return 1;
@@ -197,11 +197,19 @@ int main(int argc, char* argv[]) {
     char* ptr = input;
     int index = 1;
     // index 0 of the array instructions contains length of this array
-    instructions[0] = (uint32_t)(file_size/33);
+    instructions[0] = instr_size;
     while (*ptr != '\0') {
         uint32_t instr = 0;
         for (int i = 0; i < 32; i++) {
-            instr = (instr << 1) + (ptr[0] == '1' ? 1 : 0);
+            if (ptr[0] == '1') {
+                instr = (instr << 1) + 1;
+            } else if (ptr[0] == '0') {
+                instr = (instr << 1);
+            } else {
+                fprintf(stderr, "Invalid input code. Could not read the binary.\n");
+                free(instructions);
+                return 1;
+            }
             ptr++;
         }
         instructions[index] = instr;
@@ -235,7 +243,6 @@ int main(int argc, char* argv[]) {
 
     printf("Number of outputs to terminal: %d\n", simulation_result.outs);
     printf("Number of cycles needed to run this program: %d\n", simulation_result.cycles);
-
-    printf("Failed Succesfully\n");
+    
     return 0;
 }
