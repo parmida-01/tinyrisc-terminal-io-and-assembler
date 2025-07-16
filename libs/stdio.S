@@ -6,7 +6,8 @@
 
 print: 
     add x2, x1, x0           # save memory address of string 
-    li x4, -1                # x4 stores 0xFFFFFFFF (address for terminal)
+    add x4, x0, x0           
+    not x4, x4               # x4 stores 0xFFFFFFFF (address for terminal)
 
 loop_print:
     ld x3, x2                # load current character
