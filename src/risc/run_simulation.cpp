@@ -3,7 +3,6 @@
 #include "result.h"
 #include <cstring>
 #include "tinyRISC.hpp"
-// #include "tracefile.hpp"
 #include "terminal.hpp" //um terminal zu testen
 #include <iostream>     //um terminal zu testen
 #include <map>
@@ -44,14 +43,31 @@ struct Result run_simulation(
         risc.reset(reset);
         
 
-        // TODO: initialize tracefile when one exists
+        // initialize tracefile when one exists
+        sc_trace_file* trace = nullptr;
+        if (tracefile != nullptr) {
+
+            trace = sc_create_vcd_trace_file(tracefile);
+
+            sc_trace(trace, reset, "reset");
+            sc_trace(trace, risc.pc_enable_cu, "pc_enable");
+            sc_trace(trace, risc.muxReg2_wdata_mm, "muxReg2_wdata_mm");
+            sc_trace(trace, risc.cu_r_mm , "cu_r_mm");
+            sc_trace(trace, risc.cu_w_mm , "cu_w_mm");
+            // TODO: add more of: sc_trace(trace, risc. , "");
+        }
+
         int clock_cycles = cycles;
         sc_start(clock_cycles, SC_NS);
+
+        if (tracefile != nullptr) {
+            sc_close_vcd_trace_file(trace);
+        }
     
     // implement analise in tiny RISC then read the results
     
-    uint32_t run_cycles = 0; // risc.cycles
-    uint32_t outs = 0; // risc.outs
+    uint32_t run_cycles = risc.get_cycle_counter(); // risc.cycles
+    uint32_t outs = risc.get_end_counter(); // risc.outs
 
     // mallocate mamory for output
     std::vector<char> terminal_output = risc.get_output();

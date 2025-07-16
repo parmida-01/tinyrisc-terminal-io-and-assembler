@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <unistd.h>
 #include <stdlib.h>
 #include <stdint.h>
 #include <getopt.h>
@@ -46,6 +47,28 @@ char validate_write(const char *path) {
     return 1;
 }
 
+char validate_tracefile(char *path) {
+    //TODO: finish 
+    char* file_type = path;
+    int i = 0;
+    while (*(path + i) != '\0') {
+        if(*(path + i) == '.') {
+            file_type = path + i;
+        }
+        i++;
+    }
+    if (*(path + i) != '\0') {
+        fprintf(stderr, "Error by validating tracefile %s\n", path);
+        return 0;
+    }
+    if (strcmp(file_type, ".vcd")) {
+        fprintf(stderr, "Invalid file type of tracefile %s. Tracefile has to be of type .vcd.\n", path);
+        return 0;
+    }
+    *(path + i) = '\0';
+    return 1;
+}
+
 // commend line parsing
 int parse_cli(int argc, char** argv, char** input_file, char** terminal_file, char** trace_file, uint32_t* cycles, uint32_t* latency) {
     static struct option long_options[] = {
@@ -70,7 +93,7 @@ int parse_cli(int argc, char** argv, char** input_file, char** terminal_file, ch
                 printf("  --terminal-file <file>    Specify termianl file, by default will be writen to local terminal\n");
                 printf("  --latency <uint32_t>      Specify the number of cycles needed for writing one walue to terminal\n");
                 printf("  --tf <file>               Specify tracefile");
-                printf("");
+                printf("\n");
                 return 0;
             case 'c':
                 if (convert_uint32_t(optarg, cycles) != 0) {
@@ -84,14 +107,14 @@ int parse_cli(int argc, char** argv, char** input_file, char** terminal_file, ch
                 break;
             case 'f':
                 if (!validate_write(optarg)) {
-                    fprintf(stderr, "Invalid argument: %s is not a valid file", optarg);
+                    fprintf(stderr, "Invalid argument: %s is not a valid file\n", optarg);
                     return 1;
                 }
                 *trace_file = optarg;
                 break;
             case 't':
                 if (!validate_write(optarg)) {
-                    fprintf(stderr, "Invalid argument: %s is not a valid file", optarg);
+                    fprintf(stderr, "Invalid argument: %s is not a valid file\n", optarg);
                     return 1;
                 }
                 *terminal_file = optarg;
@@ -186,8 +209,8 @@ int main(int argc, char* argv[]) {
 
     // convert buffer to uint32_t* instructions
     // first element of instructions array saves number of saved uint32_t numbers
-    size_t instr_size = (file_size/33)*sizeof(uint32_t);
-    uint32_t* instructions = (uint32_t*)malloc(instr_size + 1);
+    size_t instr_size = (file_size/33);
+    uint32_t* instructions = (uint32_t*)malloc((instr_size + 1)*sizeof(uint32_t));
     if (instructions == NULL) {
         fprintf(stderr, "Failed to allocate memory for instructions.\n");
         return 1;
@@ -196,11 +219,19 @@ int main(int argc, char* argv[]) {
     char* ptr = input;
     int index = 1;
     // index 0 of the array instructions contains length of this array
-    instructions[0] = (uint32_t)(file_size/33);
+    instructions[0] = instr_size;
     while (*ptr != '\0') {
         uint32_t instr = 0;
         for (int i = 0; i < 32; i++) {
-            instr = (instr << 1) + (ptr[0] == '1' ? 1 : 0);
+            if (ptr[0] == '1') {
+                instr = (instr << 1) + 1;
+            } else if (ptr[0] == '0') {
+                instr = (instr << 1);
+            } else {
+                fprintf(stderr, "Invalid input code. Could not read the binary.\n");
+                free(instructions);
+                return 1;
+            }
             ptr++;
         }
         instructions[index] = instr;
@@ -234,7 +265,6 @@ int main(int argc, char* argv[]) {
 
     printf("Number of outputs to terminal: %d\n", simulation_result.outs);
     printf("Number of cycles needed to run this program: %d\n", simulation_result.cycles);
-
-    printf("Failed Succesfully\n");
+    
     return 0;
 }

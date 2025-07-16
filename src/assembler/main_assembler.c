@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <unistd.h>
 #include <stdlib.h>
 #include <getopt.h>
 #include <string.h>
@@ -19,10 +20,11 @@ int parse_cli(int argc, char** argv, char** input_file, char** output_file, char
     while ((opt = getopt_long(argc, argv, "ho:", long_options, NULL)) != -1) {
         switch (opt) {
             case 'h':
-                printf("Usage: %s [options] <input_file>\n", argv[0]);
+                printf("Usage: %s [options] <input_file> [library1] [library2] ...\n", argv[0]);
                 printf("Options:\n");
                 printf("  -o, --output <file>   Specify output file, default 'a.out'\n");
                 printf("  -h, --help            Show this help message\n");
+                printf("  [library1] ...        Specify any additional .S assembler libraries\n");
                 return 0;
             case 'o':
                 *output_file = optarg;
@@ -101,7 +103,24 @@ void to_binary(uint32_t num, char* str) {
 }
 
 char read_libraries(const char *path, char** input, size_t *input_size) {
-    // TODO: check if library file has valid format *.S
+    // check if library file has valid format *.S
+    char* file_type = path;
+    int i = 0;
+    while (*(path + i) != '\0') {
+        if(*(path + i) == '.') {
+            file_type = path + i;
+        }
+        i++;
+    }
+    if (*(path + i) != '\0') {
+        fprintf(stderr, "Error by validating library %s\n", path);
+        return 1;
+    }
+    if (strcmp(file_type, ".S")) {
+        fprintf(stderr, "Invalid file type of library %s. Assembler library has to be of .S type.\n", path);
+        return 1;
+    }
+
     FILE* file = validate_and_open_read(path);
     if (file == NULL) {
         fprintf(stderr, "Failed to open input file '%s'.\n", path);

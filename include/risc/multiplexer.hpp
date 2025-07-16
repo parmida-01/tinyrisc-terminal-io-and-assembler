@@ -62,4 +62,32 @@ SC_MODULE(MULTIPLEXER_I32) {
   }
 };
 
+SC_MODULE(MULTIPLEXER_I8) {
+  std::vector<sc_in<uint8_t>> in;
+  sc_in<uint8_t> select;
+
+  std::vector<sc_out<uint8_t>> out;
+
+  SC_CTOR(MULTIPLEXER_I8);
+  MULTIPLEXER_I8(sc_module_name name, uint8_t fanIn, uint8_t fanOut) : sc_module(name), in(fanIn), out(fanOut) {
+    SC_THREAD(behaviour);
+    sensitive << select;
+
+    for(int i = 0; i < fanIn; i++) {
+      sensitive << in[i];
+    }
+  }
+
+  void behaviour() {
+    while(true) {
+      uint8_t selectValue = select.read();
+      int8_t selected = selectValue < in.size() ? in[selectValue].read() : 0;
+      for (size_t i = 0; i < out.size(); i++) {
+        out[i].write(selected);
+      }
+      wait();
+    }
+  }
+};
+
 #endif // MULTIPLEXER_HPP
