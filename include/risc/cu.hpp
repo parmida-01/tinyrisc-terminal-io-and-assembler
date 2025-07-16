@@ -37,7 +37,7 @@ SC_MODULE(CU)
   uint8_t funct;
   uint8_t opcode;
   // for jal
-  uint8_t offset;
+  uint16_t offset;
 
   bool lastOverflow;
 
