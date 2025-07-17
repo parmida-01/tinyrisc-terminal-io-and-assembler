@@ -73,6 +73,8 @@ SC_MODULE(CU)
     rmem.write(true);
     msource.write(1);
 
+    std::cout << "address: " << address << std::endl;
+
     do
     {
       wait();
@@ -102,6 +104,8 @@ SC_MODULE(CU)
       a1.write(rd);
     }
 
+    std::cout << "instruction: " << instruction << std::endl;
+
     wait();
   }
 
@@ -122,6 +126,7 @@ SC_MODULE(CU)
       op.write(4);
     }
 
+    std::cout << "exeution" << std::endl;
     wait();
   }
 
@@ -151,6 +156,8 @@ SC_MODULE(CU)
       rmem.write(0);
       wmem.write(0);
     }
+
+    std::cout << "memoryAccess" << std::endl;
   }
 
   void writeBack()
@@ -204,6 +211,7 @@ SC_MODULE(CU)
 
     // wait happens in while loop.
   }
+  std::cout << "writeback" << std::endl;
 };
 
 #endif // CU_HPP
