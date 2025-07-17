@@ -65,7 +65,7 @@ char validate_tracefile(char *path) {
         fprintf(stderr, "Invalid file type of tracefile %s. Tracefile has to be of type .vcd.\n", path);
         return 0;
     }
-    *(path + i) = '\0';
+    *(file_type) = '\0';
     return 1;
 }
 
@@ -111,6 +111,9 @@ int parse_cli(int argc, char** argv, char** input_file, char** terminal_file, ch
                     return 1;
                 }
                 *trace_file = optarg;
+                if (!validate_tracefile(*trace_file)) {
+                    return 1;
+                }
                 break;
             case 't':
                 if (!validate_write(optarg)) {

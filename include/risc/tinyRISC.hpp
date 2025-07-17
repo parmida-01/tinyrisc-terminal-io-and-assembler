@@ -40,13 +40,17 @@ SC_MODULE(TINY_RISC)
   MULTIPLEXER_I32 muxAluRo;
   MULTIPLEXER_BOOLEAN muxReady; // new multiplexer for ready signal terminal and mm
   MULTIPLEXER_I8 muxCuSelectReg; // multiplexer for select signals in muxReg1 and muxReg2
+  MULTIPLEXER_BOOLEAN muxWMT; 
+  MULTIPLEXER_I32 muxCuAddr;
+  MULTIPLEXER_I32 muxWdata;
+
 
   sc_signal<uint32_t> rf_r1_muxReg1;
   sc_signal<uint32_t> muxReg1_r1_alu;
   sc_signal<uint32_t> muxReg1_next_pc;
   sc_signal<uint32_t> rf_r2_muxReg2;
   sc_signal<uint32_t> muxReg2_r2_alu;
-  sc_signal<uint32_t> muxReg2_wdata_mm;
+  sc_signal<uint32_t> muxReg2_wdata_muxWdata;
   sc_signal<uint32_t> muxRegW_wdata_rf;
   sc_signal<uint32_t> alu_ro_muxAluRo;
   sc_signal<uint32_t> muxAluRo_r0_muxRegW;
@@ -94,9 +98,22 @@ SC_MODULE(TINY_RISC)
   // signals for jal
   sc_signal<uint8_t> cu_select_muxReg; // 1 : jal, 0: all other instructions
   sc_signal<uint32_t> const_four;
-  sc_signal<uint8_t> cu_muxReg1_select;
-  sc_signal<uint8_t> cu_muxReg2_select;
   sc_signal<uint8_t> muxCuSelectReg_select;
+
+  // signal for muxWMT
+  sc_signal<uint8_t> muxWMT_select;
+  sc_signal<bool> muxWMT_w_mm;
+  sc_signal<bool> muxWMT_w_terminal;
+
+  // signal for muxCuAddr
+  sc_signal<uint8_t> muxCuAddr_select;
+  sc_signal<uint32_t> muxCuAddr_addr_muxMemAddr;
+  sc_signal<uint32_t> muxCuAddr_addr_terminal;
+
+  // signal for muxWdata
+  sc_signal<uint8_t> muxWdata_select;
+  sc_signal<uint32_t> muxWdata_wdata_mm;
+  sc_signal<uint32_t> muxWdata_wdata_terminal;
 
   SC_CTOR(TINY_RISC);
   // extended constructor with two parameters needed for terminal constructor
@@ -105,7 +122,8 @@ SC_MODULE(TINY_RISC)
                                                                                                                                                  muxReg1("muxReg1", 2, 3), muxReg2("muxReg2", 2, 2), muxRegW("muxRegW", 2, 1),
                                                                                                                                                  muxMemAddr("muxMemAddr", 2, 1), muxMemR("muxMemR", 1, 2), muxAluRo("muxAluRo", 1, 2),
                                                                                                                                                  terminal("terminal", terminalToStdout, terminalLatency), muxReady("muxReady", 2, 1),
-                                                                                                                                                 muxCuSelectReg("muxCuSelectReg", 1, 2)
+                                                                                                                                                 muxCuSelectReg("muxCuSelectReg", 1, 2), muxWMT("muxWMT", 1, 2), muxCuAddr("muxCuAddr", 1, 2),
+                                                                                                                                                 muxWdata("muxWdata", 1, 2)
   {
     rf.clk(clk);
     mm.clk(clk);
@@ -123,8 +141,12 @@ SC_MODULE(TINY_RISC)
     muxReg2.in[0](rf_r2_muxReg2);
     alu.r2.bind(muxReg2_r2_alu);
     muxReg2.out[0](muxReg2_r2_alu);
-    mm.wdata.bind(muxReg2_wdata_mm);
-    muxReg2.out[1](muxReg2_wdata_mm);
+
+    muxWdata.in[0](muxReg2_wdata_muxWdata);
+    muxReg2.out[1](muxReg2_wdata_muxWdata);
+    muxWdata.out[0](muxWdata_wdata_mm);
+    mm.wdata.bind(muxWdata_wdata_mm);
+
     rf.wdata.bind(muxRegW_wdata_rf);
     muxRegW.out[0](muxRegW_wdata_rf);
     alu.ro.bind(alu_ro_muxAluRo);
@@ -159,13 +181,20 @@ SC_MODULE(TINY_RISC)
     // cu.memready.bind(mm_ready_cu); (old signals from mm to cu)
     mm.r.bind(cu_r_mm);
     cu.rmem.bind(cu_r_mm);
-    mm.w.bind(cu_w_mm);
+    
     cu.wmem.bind(cu_w_mm);
+    muxWMT.in[0](cu_w_mm);
+    muxWMT.out[0](muxWMT_w_mm);
+    mm.w.bind(muxWMT_w_mm);
     // 1.6
     muxMemAddr.in[0](muxReg1_muxMemAddr);
     muxReg1.out[2](muxReg1_muxMemAddr);
-    muxMemAddr.in[1](cu_addr_muxMemAddr);
+
+    muxCuAddr.out[0](muxCuAddr_addr_muxMemAddr);
+    muxMemAddr.in[1](muxCuAddr_addr_muxMemAddr);
     cu.addr.bind(cu_addr_muxMemAddr);
+    muxCuAddr.in[0](cu_addr_muxMemAddr);
+    
     mm.addr.bind(muxMemAddr_addr_mm);
     muxMemAddr.out[0](muxMemAddr_addr_mm);
     // 1.7
@@ -191,11 +220,23 @@ SC_MODULE(TINY_RISC)
 
     // terminal signals:
     terminal.clk(clk);
-    terminal.addr(muxMemAddr_addr_mm);
-    terminal.wdata(muxReg2_wdata_mm);
-    terminal.w(cu_w_mm);
+    muxCuAddr.out[1](muxCuAddr_addr_terminal);
+    terminal.addr(muxCuAddr_addr_terminal);
+    muxWdata.out[1](muxWdata_wdata_terminal);
+    terminal.wdata(muxWdata_wdata_terminal);
+    muxWMT.out[1](muxWMT_w_terminal);
+    terminal.w(muxWMT_w_terminal);
     terminal.ready(terminal_ready);
     terminal.end(terminal_end);
+
+    muxWMT_select.write(0);
+    muxWMT.select(muxWMT_select);
+
+    muxCuAddr_select.write(0);
+    muxCuAddr.select(muxCuAddr_select);
+
+    muxWdata_select.write(0);
+    muxWdata.select(muxWdata_select);
 
     muxReady.in[0](mm_ready_cu);
     muxReady.in[1](terminal_ready);
@@ -215,11 +256,10 @@ SC_MODULE(TINY_RISC)
     //  + 4
     const_four.write(4);
     muxReg2.in[1](const_four);
-    //muxReg2_select.bind(cu_select_muxReg);
     // pcin
     muxReg1.in[1](pc_pc_cu);
-   // muxReg1_select.bind(cu_select_muxReg);
     cu.selectReg.bind(cu_select_muxReg);
+    
 
     doReset();
     SC_THREAD(behaviour);
