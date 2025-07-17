@@ -10,7 +10,7 @@ using namespace sc_core;
 using namespace std; // um terminal zu testen
 
 // helpers
-void loadInstructions(std::map<uint32_t, uint32_t> initialMemory, uint32_t *instructions)
+void loadInstructions(std::map<uint32_t, uint32_t> &initialMemory, uint32_t *instructions)
 {
     int instrLength = instructions[0];
     std::cout << "L instr: " << instrLength << std::endl;
@@ -86,6 +86,40 @@ struct Result run_simulation(
 
 int sc_main(int argc, char *argv[])
 {
+
+    // change if u want to test tiny risc on its own
+
+    // tests terminal isolated:
+    /*
+    sc_clock clk("clk", 10, SC_NS);
+    sc_signal<uint32_t> addr;
+    sc_signal<uint32_t> wdata;
+    sc_signal<bool> w;
+    sc_signal<bool> ready;
+    sc_signal<bool> end;
+
+    TERMINAL terminal("terminal", 1, 3);
+    terminal.clk(clk);
+    terminal.addr(addr);
+    terminal.wdata(wdata);
+    terminal.w(w);
+    terminal.ready(ready);
+    terminal.end(end);
+
+    sc_start(1, SC_NS);
+
+    addr.write(0xFFFFFFFF);
+    wdata.write('A');
+    w.write(true);
+    sc_start(20, SC_NS);
+    wdata.write(0);
+    w.write(true);
+    sc_start(20, SC_NS);
+
+    cout << "\n Simulation beendet" << endl;
+    return 0;
+    */
+
     // test tinyRISC:
 
     std::map<uint32_t, uint32_t> memory = {{0x00, 0x12345678}};

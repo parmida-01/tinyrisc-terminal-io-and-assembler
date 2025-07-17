@@ -38,11 +38,12 @@ SC_MODULE(TINY_RISC)
   MULTIPLEXER_I32 muxMemAddr;
   MULTIPLEXER_I32 muxMemR;
   MULTIPLEXER_I32 muxAluRo;
-  MULTIPLEXER_BOOLEAN muxReady;  // new multiplexer for ready signal terminal and mm
+  MULTIPLEXER_BOOLEAN muxReady; // new multiplexer for ready signal terminal and mm
   MULTIPLEXER_I8 muxCuSelectReg; // multiplexer for select signals in muxReg1 and muxReg2
-  MULTIPLEXER_BOOLEAN muxWMT;
+  MULTIPLEXER_BOOLEAN muxWMT; 
   MULTIPLEXER_I32 muxCuAddr;
   MULTIPLEXER_I32 muxWdata;
+
 
   sc_signal<uint32_t> rf_r1_muxReg1;
   sc_signal<uint32_t> muxReg1_r1_alu;
@@ -180,7 +181,7 @@ SC_MODULE(TINY_RISC)
     // cu.memready.bind(mm_ready_cu); (old signals from mm to cu)
     mm.r.bind(cu_r_mm);
     cu.rmem.bind(cu_r_mm);
-
+    
     cu.wmem.bind(cu_w_mm);
     muxWMT.in[0](cu_w_mm);
     muxWMT.out[0](muxWMT_w_mm);
@@ -193,7 +194,7 @@ SC_MODULE(TINY_RISC)
     muxMemAddr.in[1](muxCuAddr_addr_muxMemAddr);
     cu.addr.bind(cu_addr_muxMemAddr);
     muxCuAddr.in[0](cu_addr_muxMemAddr);
-
+    
     mm.addr.bind(muxMemAddr_addr_mm);
     muxMemAddr.out[0](muxMemAddr_addr_mm);
     // 1.7
@@ -247,7 +248,7 @@ SC_MODULE(TINY_RISC)
     // mux for cu selecting reg
     muxCuSelectReg.in[0](cu_select_muxReg);
     muxCuSelectReg.out[0](muxReg2_select);
-    muxCuSelectReg.out[1](muxReg1_select);
+    muxCuSelectReg.out[1]( muxReg1_select);
     muxCuSelectReg_select.write(0);
     muxCuSelectReg.select(muxCuSelectReg_select);
     // jal extension
@@ -258,6 +259,7 @@ SC_MODULE(TINY_RISC)
     // pcin
     muxReg1.in[1](pc_pc_cu);
     cu.selectReg.bind(cu_select_muxReg);
+    
 
     doReset();
     SC_THREAD(behaviour);
@@ -319,9 +321,7 @@ SC_MODULE(TINY_RISC)
     return mm.get(address);
   }
 
-  // get value from register
-  uint32_t getRegisterValue(uint32_t reg)
-  {
+  uint32_t getRegisterValue(uint32_t reg) {
     return rf.registers_data[reg];
   }
 };
