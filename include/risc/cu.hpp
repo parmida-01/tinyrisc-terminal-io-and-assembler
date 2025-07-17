@@ -210,8 +210,8 @@ SC_MODULE(CU)
     pcenable.write(true);
 
     // wait happens in while loop.
+    std::cout << "writeback" << std::endl;
   }
-  std::cout << "writeback" << std::endl;
 };
 
 #endif // CU_HPP
