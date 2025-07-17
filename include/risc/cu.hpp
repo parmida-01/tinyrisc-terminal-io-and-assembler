@@ -57,6 +57,7 @@ SC_MODULE(CU)
       pcenable.write(false);
       pcj.write(false);
       selectReg.write(0);
+      rmem.write(0);
 
       instructionFetch();
       instructionDecode();
@@ -70,18 +71,21 @@ SC_MODULE(CU)
   {
     uint32_t address = pcin.read();
     addr.write(address);
-    rmem.write(true);
+    rmem.write(1);
     msource.write(1);
 
     std::cout << "address: " << address << std::endl;
 
+    // set rmem back to false after one cycle
+    wait();
+    wait(SC_ZERO_TIME);
+    rmem.write(0);
     do
     {
       wait();
       wait(SC_ZERO_TIME);
     } while (!memready.read());
 
-    rmem.write(false);
   }
 
   void instructionDecode()
@@ -147,14 +151,17 @@ SC_MODULE(CU)
         select.write(0);
       }
 
+      // set rmem and wmem after one cycle to 0
+      wait();
+      wait(SC_ZERO_TIME);
+      rmem.write(0);
+      wmem.write(0);
       do
       {
         wait();
         wait(SC_ZERO_TIME);
       } while (!memready.read());
 
-      rmem.write(0);
-      wmem.write(0);
     }
 
     std::cout << "memoryAccess" << std::endl;
@@ -209,7 +216,6 @@ SC_MODULE(CU)
       rsource.write(1);
     }
     pcenable.write(true);
-
     // wait happens in while loop.
   }
   
