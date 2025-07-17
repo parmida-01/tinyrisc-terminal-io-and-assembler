@@ -162,6 +162,7 @@ SC_MODULE(CU)
 
   void writeBack()
   {
+    // debuggung check
     std::cout << "writeback" << std::endl;
     if (opcode == 0b1101111)
     {

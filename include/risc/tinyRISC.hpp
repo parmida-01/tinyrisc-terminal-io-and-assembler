@@ -321,6 +321,7 @@ SC_MODULE(TINY_RISC)
     return mm.get(address);
   }
 
+  // get value from register
   uint32_t getRegisterValue(uint32_t reg) {
     return rf.registers_data[reg];
   }
