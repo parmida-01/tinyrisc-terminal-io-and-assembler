@@ -65,12 +65,11 @@ int preprocess_code(char *code, label_t **labels, size_t *label_count)
             line_end = line + strlen(line);
         }
 
-        // check if the whole line is a comment
-        if (*line == '#')
+        // remove comments
+        char *comment_pos = strchr(line, '#');
+        if (comment_pos != NULL && comment_pos < line_end)
         {
-            memset(line, ' ', line_end - line);
-            line = line_end;
-            continue;
+            memset(comment_pos, ' ', line_end - comment_pos);
         }
 
         // Check for label definition
@@ -157,12 +156,7 @@ int preprocess_code(char *code, label_t **labels, size_t *label_count)
             }
         }
 
-        char *comment_pos = strchr(line, '#');
-        if (comment_pos != NULL && comment_pos < line_end)
-        {
-            memset(comment_pos, ' ', line_end - comment_pos);
-        }
-
+        // check for an instruction
         bool has_instruction = false;
         for (char *p = line; p < line_end; p++)
         {
@@ -179,10 +173,6 @@ int preprocess_code(char *code, label_t **labels, size_t *label_count)
         }
 
         line = line_end;
-        if (*line == '\n')
-        {
-            line++;
-        }
     }
     return 1;
 }
