@@ -162,6 +162,7 @@ SC_MODULE(CU)
 
   void writeBack()
   {
+    std::cout << "writeback" << std::endl;
     if (opcode == 0b1101111)
     {
       we.write(true);
@@ -211,7 +212,7 @@ SC_MODULE(CU)
 
     // wait happens in while loop.
   }
-  std::cout << "writeback" << std::endl;
+  
 };
 
 #endif // CU_HPP

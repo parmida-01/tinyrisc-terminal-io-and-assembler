@@ -10,7 +10,7 @@ using namespace sc_core;
 using namespace std; // um terminal zu testen
 
 // helpers
-void loadInstructions(std::map<uint32_t, uint32_t> initialMemory, uint32_t *instructions)
+void loadInstructions(std::map<uint32_t, uint32_t> &initialMemory, uint32_t *instructions)
 {
     int instrLength = instructions[0];
     std::cout << "L instr: " << instrLength << std::endl;
