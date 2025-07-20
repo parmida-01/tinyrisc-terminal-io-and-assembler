@@ -20,5 +20,5 @@ in.asm
 
 test/*
 !test/.gitkeep
-!test/*cpp
+!test/*.cpp
 *.dSYM.icloud

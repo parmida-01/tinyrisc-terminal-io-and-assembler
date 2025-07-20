@@ -49,13 +49,15 @@ struct Result run_simulation(
 
             trace = sc_create_vcd_trace_file(tracefile);
 
-            sc_trace(trace, reset, "reset");
+            //sc_trace(trace, reset, "reset");
             sc_trace(trace, risc.pc_enable_cu, "pc_enable");
-            sc_trace(trace, risc.muxReg2_wdata_muxWdata, "muxReg2_wdata_muxWdata");
+            //sc_trace(trace, risc.muxReg2_wdata_muxWdata, "muxReg2_wdata_muxWdata");
             sc_trace(trace, risc.cu_r_mm , "cu_r_mm");
             sc_trace(trace, risc.cu_w_mm , "cu_w_mm");
-            sc_trace(trace, risc.muxMemAddr_addr_mm, "muxMemAddr_addr_mm");
-            sc_trace(trace, risc.alu_ro_muxAluRo, "alu_ro_muxAluRo");
+            //sc_trace(trace, risc.muxMemAddr_addr_mm, "muxMemAddr_addr_mm");
+           // sc_trace(trace, risc.alu_ro_muxAluRo, "alu_ro_muxAluRo");
+            sc_trace(trace, risc.muxWMT_w_terminal, "muxWMT_w_terminal");
+            sc_trace(trace, risc.muxCuAddr_addr_terminal, "muxCuAddr_addr_terminal");
             // TODO: add more of: sc_trace(trace, risc. , "");
         }
 

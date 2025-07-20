@@ -460,6 +460,16 @@ char parse_single_instruction(char *name, char *o1, char *o2, char *o3, size_t *
 
         *result = pack(offset, 0, 0, rd, 0b1101111);
     }
+    // function ebreak := signals end of program and stops simulation
+    else if (strcmp(name, "ebreak") == 0)
+    {
+        if (*o1 != '\0' || *o2 != '\0' || *o3 != '\0')
+        {
+            return 0;
+        }
+
+        *result = 0xFFFFFFFF;
+    }
     else
     {
         return 0;

@@ -148,6 +148,22 @@ char read_libraries(const char *path, char** input, size_t *input_size) {
     return 0;
 }
 
+char write_ebreak(char** input, size_t *input_size) {
+    const char* ebreak_str = "ebreak";
+    size_t ebreak_size = strlen(ebreak_str);
+
+    char *new_input = realloc(*input, *input_size + ebreak_size + 2);
+    if (new_input == NULL) {
+        fprintf(stderr, "Failed to realloc input buffer for ebreak statement.\n");
+        return 1;
+    }
+    *input = new_input;
+    (*input)[*input_size] = '\n';
+    memcpy(*input + *input_size + 1, ebreak_str, ebreak_size);
+    *input_size += ebreak_size + 1;
+    return 0;
+}
+
 int main(int argc, char** argv) {
 
     char* output_file = "a.out"; // Default output file name
@@ -183,8 +199,15 @@ int main(int argc, char** argv) {
     fread(input, 1, file_size, file);
     fclose(file);
 
-    // read libraries to input buffer
+    
     size_t input_size = file_size;
+    // write the ebreak statement between program and libraries
+    if (write_ebreak(&input, &input_size)) {
+        free(input);
+        free(libs);
+        return 1;
+    }
+    // read libraries to input buffer
     for (size_t i = 0; i < libs_count; i++) {
         char* ptr = input + file_size + 1;
         if (read_libraries(libs[i], &input, &input_size)) {
