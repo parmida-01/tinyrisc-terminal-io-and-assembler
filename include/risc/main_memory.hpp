@@ -33,13 +33,16 @@ SC_MODULE(MAIN_MEMORY)
     {
       wait();
 
-      if (r.read())
+      if (addr.read() != 0xFFFFFFFF)
       {
-        doRead(w.read());
-      }
-      if (w.read())
-      {
-        doWrite();
+        if (r.read())
+        {
+          doRead(w.read());
+        }
+        if (w.read())
+        {
+          doWrite();
+        }
       }
     }
   }

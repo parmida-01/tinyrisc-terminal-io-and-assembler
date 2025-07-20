@@ -38,12 +38,11 @@ SC_MODULE(TINY_RISC)
   MULTIPLEXER_I32 muxMemAddr;
   MULTIPLEXER_I32 muxMemR;
   MULTIPLEXER_I32 muxAluRo;
-  MULTIPLEXER_BOOLEAN muxReady; // new multiplexer for ready signal terminal and mm
+  MULTIPLEXER_BOOLEAN muxReady;  // new multiplexer for ready signal terminal and mm
   MULTIPLEXER_I8 muxCuSelectReg; // multiplexer for select signals in muxReg1 and muxReg2
-  MULTIPLEXER_BOOLEAN muxWMT; 
+  MULTIPLEXER_BOOLEAN muxWMT;
   MULTIPLEXER_I32 muxCuAddr;
   MULTIPLEXER_I32 muxWdata;
-
 
   sc_signal<uint32_t> rf_r1_muxReg1;
   sc_signal<uint32_t> muxReg1_r1_alu;
@@ -92,6 +91,7 @@ SC_MODULE(TINY_RISC)
   sc_signal<bool> terminal_ready;
   sc_signal<bool> terminal_end;
   sc_signal<bool> muxReady_to_cu;
+  sc_singal<uint32_t> muxReg1_addr_terminal; //
 
   sc_signal<uint8_t> cu_select_muxReady; // sets if terminal or main memory
 
@@ -105,11 +105,6 @@ SC_MODULE(TINY_RISC)
   sc_signal<bool> muxWMT_w_mm;
   sc_signal<bool> muxWMT_w_terminal;
 
-  // signal for muxCuAddr
-  sc_signal<uint8_t> muxCuAddr_select;
-  sc_signal<uint32_t> muxCuAddr_addr_muxMemAddr;
-  sc_signal<uint32_t> muxCuAddr_addr_terminal;
-
   // signal for muxWdata
   sc_signal<uint8_t> muxWdata_select;
   sc_signal<uint32_t> muxWdata_wdata_mm;
@@ -119,10 +114,10 @@ SC_MODULE(TINY_RISC)
   // extended constructor with two parameters needed for terminal constructor
   TINY_RISC(sc_module_name name, std::map<uint32_t, uint32_t> initialMemory, uint32_t period, char terminalToStdout, uint32_t terminalLatency) : sc_module(name), clk("clk", period, SC_NS), initialMemory(initialMemory),
                                                                                                                                                  pc("pc"), rf("rf"), alu("alu"), mm("mm"), cu("cu"),
-                                                                                                                                                 muxReg1("muxReg1", 2, 3), muxReg2("muxReg2", 2, 2), muxRegW("muxRegW", 2, 1),
+                                                                                                                                                 muxReg1("muxReg1", 2, 4), muxReg2("muxReg2", 2, 2), muxRegW("muxRegW", 2, 1),
                                                                                                                                                  muxMemAddr("muxMemAddr", 2, 1), muxMemR("muxMemR", 1, 2), muxAluRo("muxAluRo", 1, 2),
                                                                                                                                                  terminal("terminal", terminalToStdout, terminalLatency), muxReady("muxReady", 2, 1),
-                                                                                                                                                 muxCuSelectReg("muxCuSelectReg", 1, 2), muxWMT("muxWMT", 1, 2), muxCuAddr("muxCuAddr", 1, 2),
+                                                                                                                                                 muxCuSelectReg("muxCuSelectReg", 1, 2), muxWMT("muxWMT", 1, 2),
                                                                                                                                                  muxWdata("muxWdata", 1, 2)
   {
     rf.clk(clk);
@@ -181,7 +176,7 @@ SC_MODULE(TINY_RISC)
     // cu.memready.bind(mm_ready_cu); (old signals from mm to cu)
     mm.r.bind(cu_r_mm);
     cu.rmem.bind(cu_r_mm);
-    
+
     cu.wmem.bind(cu_w_mm);
     muxWMT.in[0](cu_w_mm);
     muxWMT.out[0](muxWMT_w_mm);
@@ -190,11 +185,9 @@ SC_MODULE(TINY_RISC)
     muxMemAddr.in[0](muxReg1_muxMemAddr);
     muxReg1.out[2](muxReg1_muxMemAddr);
 
-    muxCuAddr.out[0](muxCuAddr_addr_muxMemAddr);
-    muxMemAddr.in[1](muxCuAddr_addr_muxMemAddr);
+    muxMemAddr.in[1](cu_addr_muxMemAddr);
     cu.addr.bind(cu_addr_muxMemAddr);
-    muxCuAddr.in[0](cu_addr_muxMemAddr);
-    
+
     mm.addr.bind(muxMemAddr_addr_mm);
     muxMemAddr.out[0](muxMemAddr_addr_mm);
     // 1.7
@@ -220,8 +213,8 @@ SC_MODULE(TINY_RISC)
 
     // terminal signals:
     terminal.clk(clk);
-    muxCuAddr.out[1](muxCuAddr_addr_terminal);
-    terminal.addr(muxCuAddr_addr_terminal);
+    muxReg1.out[3](muxReg1_addr_terminal);
+    terminal.addr(muxReg1_addr_terminal);
     muxWdata.out[1](muxWdata_wdata_terminal);
     terminal.wdata(muxWdata_wdata_terminal);
     muxWMT.out[1](muxWMT_w_terminal);
@@ -248,7 +241,7 @@ SC_MODULE(TINY_RISC)
     // mux for cu selecting reg
     muxCuSelectReg.in[0](cu_select_muxReg);
     muxCuSelectReg.out[0](muxReg2_select);
-    muxCuSelectReg.out[1]( muxReg1_select);
+    muxCuSelectReg.out[1](muxReg1_select);
     muxCuSelectReg_select.write(0);
     muxCuSelectReg.select(muxCuSelectReg_select);
     // jal extension
@@ -259,7 +252,6 @@ SC_MODULE(TINY_RISC)
     // pcin
     muxReg1.in[1](pc_pc_cu);
     cu.selectReg.bind(cu_select_muxReg);
-    
 
     doReset();
     SC_THREAD(behaviour);
@@ -321,7 +313,8 @@ SC_MODULE(TINY_RISC)
     return mm.get(address);
   }
 
-  uint32_t getRegisterValue(uint32_t reg) {
+  uint32_t getRegisterValue(uint32_t reg)
+  {
     return rf.registers_data[reg];
   }
 };
