@@ -101,6 +101,11 @@ SC_MODULE(CU)
     lead = (instruction >> 25) & 0b1111111;
     offset = (instruction >> 20) & 0xFFF;
 
+    // ebreak recognition check
+    if (instruction == 0xFFFFFFFF) {
+      sc_stop();
+    }
+
     a1.write(rs1);
     a2.write(rs2);
     if (opcode == 0b1100011 && funct == 0)

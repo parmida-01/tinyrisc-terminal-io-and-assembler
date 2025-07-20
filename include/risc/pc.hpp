@@ -2,7 +2,7 @@
 #define PC_HPP
 
 #include <systemc>
-#include "systemc.h"
+#include <systemc.h>
 using namespace sc_core;
 
 SC_MODULE(PC)
