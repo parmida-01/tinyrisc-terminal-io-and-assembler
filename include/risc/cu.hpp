@@ -13,6 +13,7 @@ SC_MODULE(CU)
   sc_in<bool> memready;
   sc_in<uint32_t> ro;
   sc_in<bool> overflow;
+  sc_in<bool> termready; // new input for ready sig from terminal
 
   sc_out<bool> pcenable;
   sc_out<sc_bv<2>> pcj;
@@ -27,7 +28,7 @@ SC_MODULE(CU)
   sc_out<bool> we;
   sc_out<uint8_t> rsource;
   sc_out<uint8_t> msource;
-  sc_out<uint8_t> select;    // decides if choose terminal or main memory
+  // sc_out<uint8_t> select;    // decides if choose terminal or main memory
   sc_out<uint8_t> selectReg; // used for both muxReg2 and muxReg1, in case of jal is one otherwise 0
 
   uint8_t lead;
@@ -85,7 +86,6 @@ SC_MODULE(CU)
       wait();
       wait(SC_ZERO_TIME);
     } while (!memready.read());
-
   }
 
   void instructionDecode()
@@ -102,7 +102,8 @@ SC_MODULE(CU)
     offset = (instruction >> 20) & 0xFFF;
 
     // ebreak recognition check
-    if (instruction == 0xFFFFFFFF) {
+    if (instruction == 0xFFFFFFFF)
+    {
       sc_stop();
     }
 
@@ -147,15 +148,6 @@ SC_MODULE(CU)
       rmem.write(funct == 0);
       wmem.write(funct == 1);
 
-      if (addr.read() == 0xFFFFFFFF)
-      { // we want to write to terminal (memory mapping)
-        select.write(1);
-      }
-      else
-      { // access main memory
-        select.write(0);
-      }
-
       // set rmem and wmem after one cycle to 0
       wait();
       wait(SC_ZERO_TIME);
@@ -165,8 +157,8 @@ SC_MODULE(CU)
       {
         wait();
         wait(SC_ZERO_TIME);
-      } while (!memready.read());
 
+      } while (!memready.read() || !termready.read());
     }
 
     std::cout << "memoryAccess" << std::endl;
@@ -223,7 +215,6 @@ SC_MODULE(CU)
     pcenable.write(true);
     // wait happens in while loop.
   }
-  
 };
 
 #endif // CU_HPP

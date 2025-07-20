@@ -34,54 +34,55 @@ struct Result run_simulation(
     std::map<uint32_t, uint32_t> initialMemory;
     loadInstructions(initialMemory, instructions);
 
-    //run simulation
-        // initialize tinyRISC
-        uint32_t period = 1;
-        TINY_RISC risc("risc", initialMemory, period, terminalToStdout, latency);
-        sc_signal<bool> reset;
-        reset.write(false);
-        risc.reset(reset);
-        
+    // run simulation
+    //  initialize tinyRISC
+    uint32_t period = 1;
+    TINY_RISC risc("risc", initialMemory, period, terminalToStdout, latency);
+    sc_signal<bool> reset;
+    reset.write(false);
+    risc.reset(reset);
 
-        // initialize tracefile when one exists
-        sc_trace_file* trace = nullptr;
-        if (tracefile != nullptr) {
+    // initialize tracefile when one exists
+    sc_trace_file *trace = nullptr;
+    if (tracefile != nullptr)
+    {
 
-            trace = sc_create_vcd_trace_file(tracefile);
+        trace = sc_create_vcd_trace_file(tracefile);
 
-            //sc_trace(trace, reset, "reset");
-            sc_trace(trace, risc.pc_enable_cu, "pc_enable");
-            //sc_trace(trace, risc.muxReg2_wdata_muxWdata, "muxReg2_wdata_muxWdata");
-            sc_trace(trace, risc.cu_r_mm , "cu_r_mm");
-            sc_trace(trace, risc.cu_w_mm , "cu_w_mm");
-            //sc_trace(trace, risc.muxMemAddr_addr_mm, "muxMemAddr_addr_mm");
-           // sc_trace(trace, risc.alu_ro_muxAluRo, "alu_ro_muxAluRo");
-            sc_trace(trace, risc.muxWMT_w_terminal, "muxWMT_w_terminal");
-            sc_trace(trace, risc.muxCuAddr_addr_terminal, "muxCuAddr_addr_terminal");
-            // TODO: add more of: sc_trace(trace, risc. , "");
-        }
+        // sc_trace(trace, reset, "reset");
+        sc_trace(trace, risc.pc_enable_cu, "pc_enable");
+        // sc_trace(trace, risc.muxReg2_wdata_muxWdata, "muxReg2_wdata_muxWdata");
+        sc_trace(trace, risc.cu_r_mm, "cu_r_mm");
+        sc_trace(trace, risc.cu_w_mm, "cu_w_mm");
+        // sc_trace(trace, risc.muxMemAddr_addr_mm, "muxMemAddr_addr_mm");
+        // sc_trace(trace, risc.alu_ro_muxAluRo, "alu_ro_muxAluRo");
+        sc_trace(trace, risc.muxWMT_w_terminal, "muxWMT_w_terminal");
+        // TODO: add more of: sc_trace(trace, risc. , "");
+    }
 
-        int clock_cycles = cycles;
-        sc_start(clock_cycles, SC_NS);
+    int clock_cycles = cycles;
+    sc_start(clock_cycles, SC_NS);
 
-        if (tracefile != nullptr) {
-            sc_close_vcd_trace_file(trace);
-        }
-    
+    if (tracefile != nullptr)
+    {
+        sc_close_vcd_trace_file(trace);
+    }
+
     // implement analise in tiny RISC then read the results
-    
+
     uint32_t run_cycles = risc.get_cycle_counter(); // risc.cycles
-    uint32_t outs = risc.get_end_counter(); // risc.outs
+    uint32_t outs = risc.get_end_counter();         // risc.outs
 
     // mallocate mamory for output
     std::vector<char> terminal_output = risc.get_output();
     size_t output_size = terminal_output.size();
-    char* output = nullptr;
-    if (output_size > 0) {
+    char *output = nullptr;
+    if (output_size > 0)
+    {
         output = (char *)malloc(output_size * sizeof(char));
         std::memcpy(output, terminal_output.data(), output_size);
     }
-    
+
     struct Result result = {run_cycles, output, outs};
     return result;
 }

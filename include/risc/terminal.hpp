@@ -37,12 +37,13 @@ SC_MODULE(TERMINAL)
     void behaviour()
     {
         int current_tick = 0;
-
         end.write(false);
         ready.write(true);
         while (true)
         {
+
             wait();
+            end.write(false);
             current_tick++;
 
             // std::cout << current_tick << std::endl;
@@ -60,6 +61,7 @@ SC_MODULE(TERMINAL)
                     buffer_output.push_back('\0');
 
                     end.write(true); // null terminal -> wait for next cycle
+                    std::cout << "set end to true" << std::endl;
                     ready.write(true);
                 }
                 else
@@ -80,6 +82,7 @@ SC_MODULE(TERMINAL)
                     }
                     else
                     {
+                        std::cout << "\t\t wrote to file" << std::endl;
                         buffer_output.push_back((char)byte); // write to output file
                     }
 

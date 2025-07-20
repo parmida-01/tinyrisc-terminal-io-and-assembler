@@ -5,23 +5,25 @@
 # afterwards: reset pc to return address with j x31 (return to caller)
 
 print: 
-    add x2, x1, x0           # save memory address of string      
-    not x4, x0               # x4 stores 0xFFFFFFFF (address for terminal)
+    add x22, x1, x0           # save memory address of string      
+    not x24, x0               # x4 stores 0xFFFFFFFF (address for terminal)
 
-    jal x5, loop_print       # save return adress for loop
+    add x30, x31, x0
+    jal x31, loop_print       # save return adress for loop
 loop_print:
-    ld x3, x2                # load current character
-    beq x3, x0, end_print    # checks if it reached nullterminal 
+    ld x23, x22                # load current character
+    beq x23, x0, end_print    # checks if it reached nullterminal 
 
-    sd x3, x4                # writes character to terminal
+    sd x23, x24                # writes character to terminal
 
-    inc x2, x2
-    j x5
+    inc x22, x22
+    j x31
 
 
 end_print:
-    sd x3, x4               #write nullterminal
+    sd x23, x24               #write nullterminal
 
+    add x31, x30, x0
     j x31 
 
 

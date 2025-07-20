@@ -38,10 +38,9 @@ SC_MODULE(TINY_RISC)
   MULTIPLEXER_I32 muxMemAddr;
   MULTIPLEXER_I32 muxMemR;
   MULTIPLEXER_I32 muxAluRo;
-  MULTIPLEXER_BOOLEAN muxReady;  // new multiplexer for ready signal terminal and mm
+  // MULTIPLEXER_BOOLEAN muxReady;  // new multiplexer for ready signal terminal and mm
   MULTIPLEXER_I8 muxCuSelectReg; // multiplexer for select signals in muxReg1 and muxReg2
   MULTIPLEXER_BOOLEAN muxWMT;
-  MULTIPLEXER_I32 muxCuAddr;
   MULTIPLEXER_I32 muxWdata;
 
   sc_signal<uint32_t> rf_r1_muxReg1;
@@ -90,10 +89,10 @@ SC_MODULE(TINY_RISC)
   // signals for terminal:
   sc_signal<bool> terminal_ready;
   sc_signal<bool> terminal_end;
-  sc_signal<bool> muxReady_to_cu;
-  sc_singal<uint32_t> muxReg1_addr_terminal; //
+  // sc_signal<bool> muxReady_to_cu;
+  sc_signal<uint32_t> muxReg1_addr_terminal; // signal for terminal address from rs1
 
-  sc_signal<uint8_t> cu_select_muxReady; // sets if terminal or main memory
+  // sc_signal<uint8_t> cu_select_muxReady; // sets if terminal or main memory
 
   // signals for jal
   sc_signal<uint8_t> cu_select_muxReg; // 1 : jal, 0: all other instructions
@@ -116,7 +115,7 @@ SC_MODULE(TINY_RISC)
                                                                                                                                                  pc("pc"), rf("rf"), alu("alu"), mm("mm"), cu("cu"),
                                                                                                                                                  muxReg1("muxReg1", 2, 4), muxReg2("muxReg2", 2, 2), muxRegW("muxRegW", 2, 1),
                                                                                                                                                  muxMemAddr("muxMemAddr", 2, 1), muxMemR("muxMemR", 1, 2), muxAluRo("muxAluRo", 1, 2),
-                                                                                                                                                 terminal("terminal", terminalToStdout, terminalLatency), muxReady("muxReady", 2, 1),
+                                                                                                                                                 terminal("terminal", terminalToStdout, terminalLatency), // muxReady("muxReady", 2, 1),
                                                                                                                                                  muxCuSelectReg("muxCuSelectReg", 1, 2), muxWMT("muxWMT", 1, 2),
                                                                                                                                                  muxWdata("muxWdata", 1, 2)
   {
@@ -220,23 +219,22 @@ SC_MODULE(TINY_RISC)
     muxWMT.out[1](muxWMT_w_terminal);
     terminal.w(muxWMT_w_terminal);
     terminal.ready(terminal_ready);
+    cu.termready(terminal_ready);
     terminal.end(terminal_end);
 
     muxWMT_select.write(0);
     muxWMT.select(muxWMT_select);
 
-    muxCuAddr_select.write(0);
-    muxCuAddr.select(muxCuAddr_select);
-
     muxWdata_select.write(0);
     muxWdata.select(muxWdata_select);
 
-    muxReady.in[0](mm_ready_cu);
-    muxReady.in[1](terminal_ready);
-    muxReady.out[0](muxReady_to_cu);
-    cu.memready.bind(muxReady_to_cu);
-    muxReady.select.bind(cu_select_muxReady);
-    cu.select.bind(cu_select_muxReady);
+    // muxReady.in[0](mm_ready_cu);
+    // muxReady.in[1](terminal_ready);
+    // muxReady.out[0](muxReady_to_cu);
+    // cu.memready.bind(muxReady_to_cu);
+    // muxReady.select.bind(cu_select_muxReady);
+    // cu.select.bind(cu_select_muxReady);
+    cu.memready(mm_ready_cu);
 
     // mux for cu selecting reg
     muxCuSelectReg.in[0](cu_select_muxReg);
@@ -271,6 +269,7 @@ SC_MODULE(TINY_RISC)
       if (terminal_end.read() == true)
       {
         end_counter++;
+        std::cout << "\t\t end++" << std::endl;
       }
       if (reset.read())
       {

@@ -50,7 +50,7 @@ ifneq ($(UNAME_S), Darwin)
 endif
 
 # default build
-all: debug
+all: clean debug
 
 # Debug build
 debug: CFLAGS += -g
