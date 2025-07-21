@@ -86,27 +86,10 @@ asan: CFLAGS += -fsanitize=address -g
 asan: CXXFLAGS += -fsanitize=address -g
 asan: clean $(TARGET_A) $(TARGET_P)
 
-#temp fo testing
-test: CXXFLAGS += -g
-test: test/cu.o test/pc.o test/mm.o test/terminal.o
-
-test/cu.o: test/test_cu.cpp
-	$(CXX) $(LDFLAGS) -o $@ test/test_cu.cpp $(CXXFLAGS) -g
-
-test/pc.o: test/test_pc.cpp
-	$(CXX) $(LDFLAGS) -o $@ test/test_pc.cpp $(CXXFLAGS) -g
-
-test/mm.o: test/test_mm.cpp
-	$(CXX) $(LDFLAGS) -o $@ test/test_mm.cpp $(CXXFLAGS) -g
-
-test/terminal.o: test/test_terminal.cpp
-	$(CXX) $(LDFLAGS) -o $@ test/test_terminal.cpp $(CXXFLAGS) -g
-
 # clean up
 clean:
 	rm -f $(TARGET_A)
 	rm -f $(TARGET_P)
 	rm -rf src/risc/*.o
-	rm -rf test/*.o
 
 .PHONY: all debug release clean
