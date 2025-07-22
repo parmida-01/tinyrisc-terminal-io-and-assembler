@@ -1,0 +1,39 @@
+inc x6, x0 # 1
+inc x7, x0 # str address
+inc x2, x0 # working addres
+
+add x1, x6, x6 # 2
+add, x1, x1, x1 # 4
+add x1, x1, x1 # 8
+sub x1, x1, x6 # 7 H
+jal x31, store_upper_letter
+
+add x1, x6, x6 # 2
+add, x1, x1, x1 # 4 e
+inc x2, x2
+jal x31, store_lower_letter
+
+add x1, x1, x1 # 8
+add x8, x6, x6
+add x1, x1, x8 # 10
+inc x1, x1 # 11 l 
+inc x2, x2
+jal x31, store_lower_letter
+
+inc x2, x2
+jal x31, store_lower_letter
+
+add x1, x1, x8 #13
+inc x1, x1 # 14 o
+inc x2, x2
+jal x31, store_lower_letter
+
+# program only prints word hello as of yet 
+# TODO : finish
+inc x2, x2
+sd x0, x2
+
+add x1, x7, x0
+jal x31, print
+
+# compile line ./assembler libs/print_hello_world.S libs/stdio.S libs/store_upper_letter.S libs/store_lower_letter.S
