@@ -33,11 +33,6 @@ int convert_uint32_t(char* c, uint32_t* cycles) {
     return 0;
 }
 
-/*
-* overall structure of functions parse_cli(...), validate_and_open_read(...) and validate_write(...)
-* is based on solution to a homework exercise P4-Mini-Projekt Assemblierer
-*/
-
 char validate_write(const char *path) {
     FILE* file;
     if (!(file = fopen(path, "w"))) {
@@ -47,8 +42,7 @@ char validate_write(const char *path) {
     return 1;
 }
 
-char validate_tracefile(char *path) {
-    //TODO: finish 
+char validate_tracefile(char *path) { 
     char* file_type = path;
     int i = 0;
     while (*(path + i) != '\0') {
@@ -69,7 +63,7 @@ char validate_tracefile(char *path) {
     return 1;
 }
 
-// commend line parsing
+// command line parsing
 int parse_cli(int argc, char** argv, char** input_file, char** terminal_file, char** trace_file, uint32_t* cycles, uint32_t* latency) {
     static struct option long_options[] = {
         {"help", no_argument, 0, 'h'},

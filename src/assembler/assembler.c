@@ -468,7 +468,7 @@ char parse_single_instruction(char *name, char *o1, char *o2, char *o3, size_t *
             return 0;
         }
 
-        *result = 0xFFFFFFFF;
+        *result = pack(0, 0, 0, 0, 0b1110011);;
     }
     else
     {

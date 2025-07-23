@@ -102,8 +102,9 @@ SC_MODULE(CU)
     offset = (instruction >> 20) & 0xFFF;
 
     // ebreak recognition check
-    if (instruction == 0xFFFFFFFF)
+    if (instruction == 0x73)
     {
+      SC_REPORT_INFO("CPU", "EBREAK: End of program.");
       sc_stop();
     }
 

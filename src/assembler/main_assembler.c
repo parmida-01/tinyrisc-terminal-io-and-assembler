@@ -102,7 +102,7 @@ void to_binary(uint32_t num, char* str) {
     str[32] = '\0';
 }
 
-char read_libraries(const char *path, char** input, size_t *input_size) {
+char read_libraries(char *path, char** input, size_t *input_size) {
     // check if library file has valid format *.S
     char* file_type = path;
     int i = 0;
