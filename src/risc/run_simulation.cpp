@@ -54,8 +54,7 @@ struct Result run_simulation(
         sc_trace(trace, risc.cu_select_muxReg , "ALU source");
     }
 
-    int clock_cycles = cycles;
-    sc_start(clock_cycles, SC_NS);
+    sc_start((int)cycles, SC_NS);
 
     if (tracefile != nullptr)
     {

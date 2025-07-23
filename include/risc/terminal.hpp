@@ -61,7 +61,7 @@ SC_MODULE(TERMINAL)
                     buffer_output.push_back('\0');
 
                     end.write(true); // null terminal -> wait for next cycle
-                    std::cout << "set end to true" << std::endl;
+                    // std::cout << "set end to true" << std::endl;
                     ready.write(true);
                 }
                 else
@@ -72,8 +72,8 @@ SC_MODULE(TERMINAL)
                     {
                         wait();
 
-                        std::cout << current_tick << std::endl;
-                        std::cout << "end:" << end.read() << "ready: " << ready.read() << std::endl;
+                        //std::cout << current_tick << std::endl;
+                        //std::cout << "end:" << end.read() << "ready: " << ready.read() << std::endl;
                     }
 
                     if (terminalToStdout == 1) // true
@@ -82,7 +82,7 @@ SC_MODULE(TERMINAL)
                     }
                     else
                     {
-                        std::cout << "\t\t wrote to file" << std::endl;
+                        //std::cout << "\t\t wrote to file" << std::endl;
                         buffer_output.push_back((char)byte); // write to output file
                     }
 

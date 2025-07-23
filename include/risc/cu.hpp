@@ -75,7 +75,7 @@ SC_MODULE(CU)
     rmem.write(1);
     msource.write(1);
 
-    std::cout << "address: " << address << std::endl;
+    // std::cout << "address: " << address << std::endl;
 
     // set rmem back to false after one cycle
     wait();
@@ -114,7 +114,7 @@ SC_MODULE(CU)
       a1.write(rd);
     }
 
-    std::cout << "instruction: " << instruction << std::endl;
+    // std::cout << "instruction: " << instruction << std::endl;
 
     wait();
   }
@@ -136,7 +136,7 @@ SC_MODULE(CU)
       op.write(4);
     }
 
-    std::cout << "exeution" << std::endl;
+    //std::cout << "exeution" << std::endl;
     wait();
   }
 
@@ -161,12 +161,12 @@ SC_MODULE(CU)
       } while (!memready.read() || !termready.read());
     }
 
-    std::cout << "memoryAccess" << std::endl;
+    // std::cout << "memoryAccess" << std::endl;
   }
 
   void writeBack()
   {
-    std::cout << "writeback" << std::endl;
+    // std::cout << "writeback" << std::endl;
     if (opcode == 0b1101111)
     {
       we.write(true);

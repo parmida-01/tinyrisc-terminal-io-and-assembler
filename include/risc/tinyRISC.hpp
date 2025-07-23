@@ -269,7 +269,7 @@ SC_MODULE(TINY_RISC)
       if (terminal_end.read() == true)
       {
         end_counter++;
-        std::cout << "\t\t end++" << std::endl;
+        // std::cout << "\t\t end++" << std::endl;
       }
       if (reset.read())
       {
