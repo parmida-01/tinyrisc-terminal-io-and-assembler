@@ -11,10 +11,10 @@ print:
     add x30, x31, x0
     jal x31, loop_print       # save return adress for loop
 loop_print:
-    ld x23, x22                # load current character
+    ld x23, x22               # load current character
     beq x23, x0, end_print    # checks if it reached nullterminal 
 
-    sd x23, x24                # writes character to terminal
+    sd x23, x24               # writes character to terminal
 
     inc x22, x22
     j x31
@@ -25,16 +25,3 @@ end_print:
 
     add x31, x30, x0
     j x31 
-
-
-
-# print_num function (extra function)
-# convention: 
-# call via jal x31, print_num
-# parameters: x1 contains the number to print
-# prints number 
-
-print_num:
-    add x2, x1, x0       # copy number to x2
-
-

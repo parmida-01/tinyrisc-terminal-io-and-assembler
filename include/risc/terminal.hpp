@@ -25,7 +25,7 @@ SC_MODULE(TERMINAL)
     char terminalToStdout;                 // configuration parameter, if it should be written to file
     std::vector<char> buffer_output;       // stores output for output file
 
-    SC_CTOR(TERMINAL); // constructor sc_ctor -> no extra paramters, need configure function
+    SC_CTOR(TERMINAL);
 
     TERMINAL(sc_module_name name, char terminalToStdout, uint32_t latency) : sc_module(name), terminalToStdout(terminalToStdout), latency(latency)
     {
@@ -36,21 +36,16 @@ SC_MODULE(TERMINAL)
 
     void behaviour()
     {
-        int current_tick = 0;
         end.write(false);
         ready.write(true);
         while (true)
         {
-
             wait();
             end.write(false);
-            current_tick++;
-
-            // std::cout << current_tick << std::endl;
-            // std::cout << "end:" << end.read() << "ready: " << ready.read() << std::endl;
 
             if (w.read() && addr.read() == TERM_ADDR)
-            {                                       // checks if write to mmio adress
+            { // checks if write to mmio adress
+
                 uint8_t byte = wdata.read() & 0xFF; // read lower byte of wdata (little endian)
 
                 if (byte == 0)
@@ -61,7 +56,6 @@ SC_MODULE(TERMINAL)
                     buffer_output.push_back('\0');
 
                     end.write(true); // null terminal -> wait for next cycle
-                    // std::cout << "set end to true" << std::endl;
                     ready.write(true);
                 }
                 else
@@ -70,22 +64,18 @@ SC_MODULE(TERMINAL)
 
                     for (int i = 0; i < latency - 1; i++)
                     {
-                        wait();
-
-                        //std::cout << current_tick << std::endl;
-                        //std::cout << "end:" << end.read() << "ready: " << ready.read() << std::endl;
+                        wait(); // loop to simlulate latency
                     }
 
-                    if (terminalToStdout == 1) // true
+                    if (terminalToStdout == 1)
                     {
                         std::cout << (char)byte; // write to stdout
                     }
                     else
                     {
-                        //std::cout << "\t\t wrote to file" << std::endl;
+                        // std::cout << "\t\t wrote to file" << std::endl;
                         buffer_output.push_back((char)byte); // write to output file
                     }
-
                     ready.write(true);
                 }
             }
@@ -102,20 +92,18 @@ SC_MODULE(TERMINAL)
     {
         if (value == 0)
         {
-            std::cout << std::flush;
             if (terminalToStdout)
             {
-                std::cout << std::flush;
             }
             return;
         }
         if (terminalToStdout)
         {
-            buffer_output.push_back(value);
+            std::cout << value; // write to stdout
         }
         else
         {
-            std::cout << value;
+            buffer_output.push_back(value); // write to file
         }
     }
 };
