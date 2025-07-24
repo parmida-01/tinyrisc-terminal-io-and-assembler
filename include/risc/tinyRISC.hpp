@@ -227,13 +227,7 @@ SC_MODULE(TINY_RISC)
 
     muxWdata_select.write(0);
     muxWdata.select(muxWdata_select);
-
-    // muxReady.in[0](mm_ready_cu);
-    // muxReady.in[1](terminal_ready);
-    // muxReady.out[0](muxReady_to_cu);
-    // cu.memready.bind(muxReady_to_cu);
-    // muxReady.select.bind(cu_select_muxReady);
-    // cu.select.bind(cu_select_muxReady);
+    
     cu.memready(mm_ready_cu);
 
     // mux for cu selecting reg
