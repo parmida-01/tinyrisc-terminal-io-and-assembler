@@ -304,6 +304,14 @@ SC_MODULE(TINY_RISC)
   {
     return rf.registers_data[reg];
   }
+
+  uint32_t getTerminalIOBlocking() {
+    return terminal.io_blocking;
+  }
+
+  uint32_t getMemoryIOBlocking() {
+    return mm.io_blocking;
+  }
 };
 
 #endif // TINYRISC_HPP

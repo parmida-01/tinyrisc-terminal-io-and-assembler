@@ -21,6 +21,8 @@ SC_MODULE(MAIN_MEMORY)
 
   std::map<uint32_t, uint8_t> memory;
 
+  uint32_t io_blocking = 0;
+
   SC_CTOR(MAIN_MEMORY)
   {
     SC_THREAD(behaviour);
@@ -56,6 +58,7 @@ SC_MODULE(MAIN_MEMORY)
     for (int i = 0; i < LATENCY; i++)
     {
       wait();
+      io_blocking++;
     }
 
     rdata.write(result);
@@ -73,6 +76,7 @@ SC_MODULE(MAIN_MEMORY)
     for (int i = 0; i < LATENCY; i++)
     {
       wait();
+      io_blocking++;
     }
 
     ready.write(true);

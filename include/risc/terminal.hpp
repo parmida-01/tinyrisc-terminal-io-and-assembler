@@ -24,6 +24,7 @@ SC_MODULE(TERMINAL)
     const uint32_t TERM_ADDR = 0xFFFFFFFF; // memory mapped io adress
     char terminalToStdout;                 // configuration parameter, if it should be written to file
     std::vector<char> buffer_output;       // stores output for output file
+    uint32_t io_blocking = 0;
 
     SC_CTOR(TERMINAL);
 
@@ -74,9 +75,10 @@ SC_MODULE(TERMINAL)
         {
             ready.write(false);
 
-            for (int i = 0; i < latency - 1; i++)
+            for (int i = 0; i < latency; i++)
             {
                 wait(); // loop to simlulate latency
+                io_blocking++;
             }
 
             if (terminalToStdout == 1)

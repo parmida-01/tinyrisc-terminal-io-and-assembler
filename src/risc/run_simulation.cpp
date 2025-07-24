@@ -68,6 +68,9 @@ struct Result run_simulation(
     // mallocate mamory for output
     std::vector<char> terminal_output = risc.get_output();
     size_t output_size = terminal_output.size();
+    std::cout<<"Cycles blocked by IO in Memory: " << risc.getMemoryIOBlocking()<<std::endl;
+    std::cout<<"Cycles blocked by IO in Terminal: " << risc.getTerminalIOBlocking()<<std::endl;
+
     char *output = nullptr;
     if (output_size > 0)
     {
