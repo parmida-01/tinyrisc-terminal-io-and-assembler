@@ -65,11 +65,17 @@ struct Result run_simulation(
     uint32_t run_cycles = risc.get_cycle_counter();
     uint32_t outs = risc.get_end_counter();
 
+    // analyse outputs : latency bloking and Instructions per Cycle
+    std::cout<<"Cycles blocked by io in memory: " << risc.getMemoryIOBlocking()<<std::endl;
+    std::cout<<"Cycles blocked by io in terminal: " << risc.getTerminalIOBlocking()<<std::endl;
+    std::cout<<"Cycles blocked in total: " << risc.getCuIOBlocking()<<std::endl;
+    std::cout<<std::endl;
+    std::cout<<"Instructions used in program: " << risc.getInstrCounter()<<std::endl;
+    std::cout<<std::endl;
+
     // mallocate mamory for output
     std::vector<char> terminal_output = risc.get_output();
     size_t output_size = terminal_output.size();
-    std::cout<<"Cycles blocked by IO in Memory: " << risc.getMemoryIOBlocking()<<std::endl;
-    std::cout<<"Cycles blocked by IO in Terminal: " << risc.getTerminalIOBlocking()<<std::endl;
 
     char *output = nullptr;
     if (output_size > 0)

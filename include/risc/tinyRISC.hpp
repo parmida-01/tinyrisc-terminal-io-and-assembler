@@ -312,6 +312,14 @@ SC_MODULE(TINY_RISC)
   uint32_t getMemoryIOBlocking() {
     return mm.io_blocking;
   }
+
+  uint32_t getCuIOBlocking() {
+    return cu.io_blocking;
+  }
+
+  uint32_t getInstrCounter() {
+    return cu.instr_counter;
+  }
 };
 
 #endif // TINYRISC_HPP

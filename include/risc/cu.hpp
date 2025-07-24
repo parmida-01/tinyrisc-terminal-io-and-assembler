@@ -43,6 +43,7 @@ SC_MODULE(CU)
 
   // number of cycles blocked by memory or terminal
   uint32_t io_blocking = 0;
+  uint32_t instr_counter = 0;
 
   SC_CTOR(CU)
   {
@@ -73,6 +74,7 @@ SC_MODULE(CU)
   void instructionFetch()
   {
     uint32_t address = pcin.read();
+    instr_counter++;
     addr.write(address);
     rmem.write(1);
     msource.write(1);
