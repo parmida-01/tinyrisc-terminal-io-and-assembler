@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include <ctype.h>
+#include <stdint.h>
 
 /*
 The following implementation builds upon the example solution from "P4-Mini-Projekt Assemblierer"
@@ -48,15 +49,9 @@ int preprocess_code(char *code, label_t **labels, size_t *label_count)
 
     while (*line != '\0')
     {
-        while (*line == ' ' || *line == '\t')
+        while (*line == ' ' || *line == '\t' || *line == '\n')
         {
             line++;
-        }
-
-        if (*line == '\n')
-        {
-            line++;
-            continue;
         }
 
         char *line_end = strchr(line, '\n');
@@ -76,7 +71,6 @@ int preprocess_code(char *code, label_t **labels, size_t *label_count)
         char *colon_pos = strchr(line, ':');
         if (colon_pos != NULL && colon_pos < line_end)
         {
-            bool has_internal_whitespace = false;
             char *last_non_space = colon_pos - 1;
 
             while (last_non_space >= line && (*last_non_space == ' ' || *last_non_space == '\t'))
@@ -89,78 +83,69 @@ int preprocess_code(char *code, label_t **labels, size_t *label_count)
             {
                 if (*p == ' ' || *p == '\t')
                 {
-                    has_internal_whitespace = true;
                     fprintf(stderr, "The label has at least one internal whitespace\n");
                     return 0;
                 }
             }
 
-            bool is_valid_label = !has_internal_whitespace;
             for (char *p = line; p <= last_non_space; p++)
             {
                 if (!isdigit((unsigned char)*p) && !islower((unsigned char)*p) && *p != '_')
                 {
-                    is_valid_label = false;
                     fprintf(stderr, "The label has invalid characters.\n");
                     return 0;
                 }
             }
 
             // Check what comes after the label
-            if (is_valid_label)
-            {
-                char *after_colon = colon_pos + 1;
-                while (after_colon < line_end && (*after_colon == ' ' || *after_colon == '\t'))
-                {
-                    after_colon++;
-                }
 
-                if (after_colon < line_end && *after_colon != '#')
-                {
-                    is_valid_label = false;
-                    return 0;
-                }
+            char *after_colon = colon_pos + 1;
+            while (after_colon < line_end && (*after_colon == ' ' || *after_colon == '\t'))
+            {
+                after_colon++;
             }
 
-            if (is_valid_label)
+            if (after_colon < line_end)
             {
-                // resize labels array
-                label_t *new_labels = realloc(*labels, (*label_count + 1) * sizeof(label_t));
-
-                if (new_labels == NULL)
-                {
-                    fprintf(stderr, "Memory allocation failed\n");
-                    return 0;
-                }
-                *labels = new_labels;
-
-                char *name_end = last_non_space + 1;
-
-                size_t name_len = name_end - line;
-                (*labels)[*label_count].name = malloc(name_len + 1);
-                if ((*labels)[*label_count].name == NULL)
-                {
-                    fprintf(stderr, "Memory allocation failed\n");
-                    return 0;
-                }
-
-                strncpy((*labels)[*label_count].name, line, name_len);
-                (*labels)[*label_count].name[name_len] = '\0';
-
-                // Store label position
-                (*labels)[*label_count].position = current_position;
-                (*label_count)++;
-
-                // Erase label definition with spaces including colon
-                memset(line, ' ', colon_pos - line + 1);
+                return 0;
             }
+
+            // resize labels array
+            label_t *new_labels = realloc(*labels, (*label_count + 1) * sizeof(label_t));
+
+            if (new_labels == NULL)
+            {
+                fprintf(stderr, "Memory allocation failed\n");
+                return 0;
+            }
+            *labels = new_labels;
+
+            char *name_end = last_non_space + 1;
+
+            size_t name_len = name_end - line;
+            (*labels)[*label_count].name = malloc(name_len + 1);
+            if ((*labels)[*label_count].name == NULL)
+            {
+                fprintf(stderr, "Memory allocation failed\n");
+                return 0;
+            }
+
+            strncpy((*labels)[*label_count].name, line, name_len);
+            (*labels)[*label_count].name[name_len] = '\0';
+
+            // Store label position
+            (*labels)[*label_count].position = current_position;
+            (*label_count)++;
+
+            // Erase label definition with spaces including colon
+            memset(line, ' ', colon_pos - line + 1);
         }
 
         // check for an instruction
         bool has_instruction = false;
         for (char *p = line; p < line_end; p++)
         {
-            if (*p != ' ' && *p != '\t' && *p != '#')
+            if (*p != ' ' && *p != '\t')
             {
                 has_instruction = true;
                 break;
@@ -184,7 +169,6 @@ size_t find_label_position(label_t *labels, size_t label_count, const char *name
     {
         if (strcmp(labels[i].name, name) == 0)
         {
-            fprintf(stderr, "find label position successfull\n");
             return labels[i].position;
         }
     }
@@ -230,7 +214,6 @@ char parse_immediate_or_label(char *imm, size_t *result, int bits, label_t *labe
 {
     if (imm == NULL || imm[0] == '\0')
     {
-        fprintf(stderr, "parse failed at the beginning\n");
         return 0;
     }
     char *endptr = NULL;
@@ -264,8 +247,6 @@ char parse_immediate_or_label(char *imm, size_t *result, int bits, label_t *labe
         return 0;
     }
 
-    fprintf(stderr, "target: %zu, current: %zu\n", target, current_position);
-
     *result = target - current_position;
 
     return 1;
@@ -281,7 +262,7 @@ size_t pack(size_t rs2, size_t rs1, size_t funct, size_t rd, size_t opcode)
     return result;
 }
 
-// supporting jal instructions and labels instead of immediates
+// supporting jal instructions and labels for any jump or branch instruction
 char parse_single_instruction(char *name, char *o1, char *o2, char *o3, size_t *result, label_t *labels, size_t label_count, size_t current_position)
 {
     if (strcmp(name, "ld") == 0)
