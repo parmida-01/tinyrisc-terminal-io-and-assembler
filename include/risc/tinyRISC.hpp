@@ -222,7 +222,7 @@ SC_MODULE(TINY_RISC)
 
     muxWdata_select.write(0);
     muxWdata.select(muxWdata_select);
-
+    
     cu.memready(mm_ready_cu);
 
     // mux for cu selecting reg

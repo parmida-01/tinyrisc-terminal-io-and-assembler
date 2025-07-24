@@ -41,6 +41,9 @@ SC_MODULE(CU)
 
   bool lastOverflow;
 
+  // number of cycles blocked by memory or terminal
+  uint32_t io_blocking = 0;
+
   SC_CTOR(CU)
   {
     SC_THREAD(behaviour);
@@ -78,10 +81,12 @@ SC_MODULE(CU)
     wait();
     wait(SC_ZERO_TIME);
     rmem.write(0);
+    io_blocking++;
     do
     {
       wait();
       wait(SC_ZERO_TIME);
+      io_blocking++;
     } while (!memready.read());
   }
 
@@ -151,13 +156,14 @@ SC_MODULE(CU)
       // set rmem and wmem after one cycle to 0
       wait();
       wait(SC_ZERO_TIME);
+      io_blocking++;
       rmem.write(0);
       wmem.write(0);
       do
       {
         wait();
         wait(SC_ZERO_TIME);
-
+        io_blocking++;
       } while (!memready.read() || !termready.read());
     }
   }
