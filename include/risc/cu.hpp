@@ -75,8 +75,6 @@ SC_MODULE(CU)
     rmem.write(1);
     msource.write(1);
 
-    // std::cout << "address: " << address << std::endl;
-
     // set rmem back to false after one cycle
     wait();
     wait(SC_ZERO_TIME);
@@ -106,6 +104,9 @@ SC_MODULE(CU)
     {
       SC_REPORT_INFO("CPU", "EBREAK: End of program.");
       sc_stop();
+    } else if (opcode != 0b0100011 && opcode != 0b0110011 && opcode != 0b1100011 && opcode != 0b1101111) {
+      SC_REPORT_INFO("DECODE", "Illegal Instruction!");
+      sc_stop();
     }
 
     a1.write(rs1);
@@ -114,8 +115,6 @@ SC_MODULE(CU)
     {
       a1.write(rd);
     }
-
-    // std::cout << "instruction: " << instruction << std::endl;
 
     wait();
   }
@@ -137,7 +136,6 @@ SC_MODULE(CU)
       op.write(4);
     }
 
-    //std::cout << "exeution" << std::endl;
     wait();
   }
 
@@ -161,13 +159,10 @@ SC_MODULE(CU)
 
       } while (!memready.read() || !termready.read());
     }
-
-    // std::cout << "memoryAccess" << std::endl;
   }
 
   void writeBack()
   {
-    // std::cout << "writeback" << std::endl;
     if (opcode == 0b1101111)
     {
       we.write(true);
