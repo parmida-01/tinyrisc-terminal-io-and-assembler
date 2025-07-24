@@ -21,4 +21,6 @@ in.asm
 test/*
 !test/.gitkeep
 !test/*.cpp
+!test/*.py
+!test/*.S
 *.dSYM.icloud
