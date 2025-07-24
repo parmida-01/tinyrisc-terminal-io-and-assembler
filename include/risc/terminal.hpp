@@ -47,37 +47,7 @@ SC_MODULE(TERMINAL)
             { // checks if write to mmio adress
 
                 uint8_t byte = wdata.read() & 0xFF; // read lower byte of wdata (little endian)
-
-                if (byte == 0)
-                { // null terminal -> flushen & set end signal
-
-                    std::cout << std::flush;
-
-                    buffer_output.push_back('\0');
-
-                    end.write(true); // null terminal -> wait for next cycle
-                    ready.write(true);
-                }
-                else
-                {
-                    ready.write(false);
-
-                    for (int i = 0; i < latency - 1; i++)
-                    {
-                        wait(); // loop to simlulate latency
-                    }
-
-                    if (terminalToStdout == 1)
-                    {
-                        std::cout << (char)byte; // write to stdout
-                    }
-                    else
-                    {
-                        // std::cout << "\t\t wrote to file" << std::endl;
-                        buffer_output.push_back((char)byte); // write to output file
-                    }
-                    ready.write(true);
-                }
+                output((char)byte);
             }
         }
     }
@@ -91,19 +61,34 @@ SC_MODULE(TERMINAL)
     void output(char value)
     {
         if (value == 0)
-        {
-            if (terminalToStdout)
-            {
-            }
-            return;
-        }
-        if (terminalToStdout)
-        {
-            std::cout << value; // write to stdout
+        { // null terminal -> flushen & set end signal
+
+            std::cout << std::flush;
+
+            buffer_output.push_back('\0');
+
+            end.write(true); // null terminal -> wait for next cycle
+            ready.write(true);
         }
         else
         {
-            buffer_output.push_back(value); // write to file
+            ready.write(false);
+
+            for (int i = 0; i < latency - 1; i++)
+            {
+                wait(); // loop to simlulate latency
+            }
+
+            if (terminalToStdout == 1)
+            {
+                std::cout << value; // write to stdout
+            }
+            else
+            {
+                // std::cout << "\t\t wrote to file" << std::endl;
+                buffer_output.push_back(value); // write to output file
+            }
+            ready.write(true);
         }
     }
 };
