@@ -38,7 +38,6 @@ SC_MODULE(TINY_RISC)
   MULTIPLEXER_I32 muxMemAddr;
   MULTIPLEXER_I32 muxMemR;
   MULTIPLEXER_I32 muxAluRo;
-  // MULTIPLEXER_BOOLEAN muxReady;  // new multiplexer for ready signal terminal and mm
   MULTIPLEXER_I8 muxCuSelectReg; // multiplexer for select signals in muxReg1 and muxReg2
   MULTIPLEXER_BOOLEAN muxWMT;
   MULTIPLEXER_I32 muxWdata;
@@ -89,10 +88,7 @@ SC_MODULE(TINY_RISC)
   // signals for terminal:
   sc_signal<bool> terminal_ready;
   sc_signal<bool> terminal_end;
-  // sc_signal<bool> muxReady_to_cu;
   sc_signal<uint32_t> muxReg1_addr_terminal; // signal for terminal address from rs1
-
-  // sc_signal<uint8_t> cu_select_muxReady; // sets if terminal or main memory
 
   // signals for jal
   sc_signal<uint8_t> cu_select_muxReg; // 1 : jal, 0: all other instructions
@@ -172,7 +168,6 @@ SC_MODULE(TINY_RISC)
     muxMemR.out[1](muxMemR_muxRegW);
     // 1.5
     mm.ready.bind(mm_ready_cu);
-    // cu.memready.bind(mm_ready_cu); (old signals from mm to cu)
     mm.r.bind(cu_r_mm);
     cu.rmem.bind(cu_r_mm);
 
@@ -228,12 +223,6 @@ SC_MODULE(TINY_RISC)
     muxWdata_select.write(0);
     muxWdata.select(muxWdata_select);
 
-    // muxReady.in[0](mm_ready_cu);
-    // muxReady.in[1](terminal_ready);
-    // muxReady.out[0](muxReady_to_cu);
-    // cu.memready.bind(muxReady_to_cu);
-    // muxReady.select.bind(cu_select_muxReady);
-    // cu.select.bind(cu_select_muxReady);
     cu.memready(mm_ready_cu);
 
     // mux for cu selecting reg
@@ -269,7 +258,6 @@ SC_MODULE(TINY_RISC)
       if (terminal_end.read() == true)
       {
         end_counter++;
-        // std::cout << "\t\t end++" << std::endl;
       }
       if (reset.read())
       {

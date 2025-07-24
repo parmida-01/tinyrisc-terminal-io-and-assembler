@@ -23,6 +23,7 @@ Die Latenzsteuerung wurde strikt umgesetzt, sodass bei jedem Schreibzugriff das 
 - In der CPU wurde die Ausführung der jal-Instruktion implementiert, indem der aktuelle Wert von PC + 4 über die ALU berechnet und in das Register 3 geschrieben wird. Danach wird der PC auf die Zieladresse des Sprungs gesetzt.
 
 #### Agata: 
+
 >Linking Libraries, Rahmenprogramm, run_simulation, Result
 
 Beim Parsen der Kommandozeile werden zusätzliche Library-Files erkannt und validiert. Nach dem Laden der Hauptdatei in einen char*-Buffer wird eine ebreak-Instruction angehängt. Für jede Library wird der Buffer erweitert und deren Inhalt angehängt, sodass ein zusammenhängender char*-Assembly-Code (Main + Libraries) entsteht, der anschließend weiterverarbeitet wird.
@@ -33,34 +34,30 @@ Nach Abschluss der Simulation werden Zykluszahl, Output-Vector und Outs aus dem 
 # Literaturrecherche:
 ### Memory Mapping:
 Memory Mapping bedeutet, dass es keine speziellen Ein- und Ausgabebefehle gibt. Stattdessen nutzt die CPU normale Speicherbefehle (z.B. LOAD und STORE), um mit I/O-Geräten zu kommunizieren. 
-Jedes I/O-Gerät bekommt dafür eine feste Adresse im regulären Speicherbereich zugewiesen. Wenn die CPU auf solche Adressen zugreift, liest oder schreibt sie damit effektiv auf das jeweilige Gerät. (https://www.geeksforgeeks.org/computer-organization-architecture/memory-mapped-i-o-and-isolated-i-o/?)
-Eine Alternative zu Memory-Mapped-I/O-Systemen (MMIO) ist Port-Mapped I/O (PMIO), bei der I/O-Geräte über einen eigenen Adressraum und spezielle Befehle (IN, OUT) angesprochen werden. Diese Methode trennt Speicher- und I/O-Zugriffe strikt, ist aber weniger flexibel und heute seltener in modernen Architekturen. (https://www.bogotobogo.com/Embedded/memory_mapped_io_vs_port_mapped_isolated_io.php)
+Jedes I/O-Gerät bekommt dafür eine feste Adresse im regulären Speicherbereich zugewiesen. Wenn die CPU auf solche Adressen zugreift, liest oder schreibt sie damit effektiv auf das jeweilige Gerät.
+Eine Alternative zu Memory-Mapped-I/O-Systemen (MMIO) ist Port-Mapped I/O (PMIO), bei der I/O-Geräte über einen eigenen Adressraum und spezielle Befehle (IN, OUT) angesprochen werden. Diese Methode trennt Speicher- und I/O-Zugriffe strikt, ist aber weniger flexibel und heute seltener in modernen Architekturen. 
 
 ### Linking: 
-Linking bezeichnet den Prozess, bei dem verschiedene Code-Module zu einem vollständigen ausführbaren Programm zusammengefügt werden, indem symbolische Verweise aufgelöst und die benötigten Programmbestandteile an die richtigen Stellen eingefügt oder referenziert werden.
-https://people.cs.pitt.edu/~xianeizhang/notes/Linking.html 23.07.2025 21:30
+Linking verbindet verschiedene Code-Module zu einem ausführbaren Programm, indem symbolische Verweise aufgelöst und Programmbestandteile korrekt zugeordnet werden.
 
-Unterschied zwischen einfachem Linking im TinyAssembler und herkömmlichen Linkern
-Unser TinyAssembler nutzt eine vereinfachte Form von Linking, bei der mehrere .S-Dateien (z. B. Bibliotheken) einfach konkatenativ zusammengeführt werden. Das bedeutet: Alle Dateien werden wie ein großer Quelltext behandelt und gemeinsam assembliert. 
-Dies ist kein echtes Linking, sondern eine textuelle Integration. Labels und Sprungziele werden zwar aufgelöst, aber ohne Modulgrenzen zu erkennen. Es gibt keine Relokation, keine symbolische Trennung und keine Auswahl, welche Funktionen aus Bibliotheken tatsächlich verwendet werden. 
-Im Gegensatz dazu arbeiten herkömmliche Linker mit Objektdateien (.O), die bereits Maschinenbefehle und Symboltabellen enthalten. Es gibt zwei Hauptarten:
-- statische Bibliotheken: 
-Der Code wird zur Linkzeit physisch in das ausführbare Programm eingefügt, wie passende Puzzlestücke. 
--> Der Binärcode wird Teil der finalen Binary. 
-- Dynamische (Shared) Bibliotheken: 
-Funktionen werden nicht eingebettet, sondern zur Laufzeit aus externen Bibliotheken im Speicher geladen. 
--> Nur Referenz auf Speicheradressen befinden sich in Binary. 
-Unser Ansatz ist dadurch leichtgewichtig und verständlich, aber ohne die Flexibilität, Modularität oder Wiederverwendbarkeit echter Linker. 
+Im TinyAssembler erfolgt Linking vereinfacht: Mehrere .S-Dateien werden einfach aneinandergereiht und gemeinsam assembliert, ohne echte Modulgrenzen, Relokation oder symbolische Trennung. Labels werden aufgelöst, aber es gibt keine Auswahl der tatsächlich genutzten Funktionen.
+
+Herkömmliche Linker arbeiten mit Objektdateien (.O), die Maschinenbefehle und Symboltabellen enthalten. Statische Bibliotheken werden zur Linkzeit in die finale Binary eingefügt, während dynamische Bibliotheken erst zur Laufzeit geladen werden.
+
+Der TinyAssembler-Ansatz ist einfach und leicht verständlich, aber weniger flexibel und modular als klassische Linker.
+
 
 ### Calling Convention:
-Die Standard-RISC-V Calling Convention nutzt a0–a7 für Argumente und Rückgaben, t0–t6 als caller-saved temporaries und s0–s11 als callee-saved Register. Die Rücksprungadresse liegt in ra (x1), der Stack wird über sp (x2) verwaltet. Dies ermöglicht strukturierte Stack-Frames, Rekursion, variadische Funktionen und automatische Registersicherung durch Compiler/Linker.
+Die Standard-RISC-V Calling Convention nutzt a0–a7 für Argumente/Rückgaben, t0–t6 als caller-saved und s0–s11 als callee-saved Register. Rücksprungadresse ist ra (x1), Stack über sp (x2) verwaltet, was Rekursion, variadische Funktionen und automatische Registersicherung ermöglicht.
 
-Unsere minimale Convention vereinfacht dieses Modell: x1–x5 dienen als Argumente und Rückgabewerte (caller-saved), x6–x19 sind callee-saved, x20–x30 werden als temporäre caller-saved Register genutzt, und die Rücksprungadresse liegt in x31. Es gibt keinen Frame-Pointer und keine explizite Stack-Verwaltung.
+Unsere minimale Convention verwendet x1–x5 für Argumente/Rückgaben (caller-saved), x6–x19 callee-saved, x20–x30 temporäre caller-saved Register, Rücksprungadresse in x31. Es gibt keinen Frame-Pointer oder Stack-Verwaltung.
 
-Diese Vereinfachung reduziert Komplexität, birgt aber Risiken: Ohne Stack-Frames können rekursive oder variadische Funktionen nicht sicher verwendet werden, und Registerwerte können bei verschachtelten Aufrufen verloren gehen. Außerdem fehlt Compiler-Unterstützung für automatische Sicherung.
+Das vereinfacht, verhindert aber sichere Rekursion/variadische Funktionen und automatische Sicherung. Ein konventioneller Ansatz mit Frame-Pointer und klarer Registertrennung ist empfehlenswert für robuste Programme.
 
-Zur Lösung empfiehlt sich ein konventioneller Ansatz mit Frame-Pointer, klarer Trennung von caller-/callee-saved Registern und optionalem Shadow Space. So können Compiler Stack-Frames korrekt verwalten und robuste Programme mit Rekursion und Multitasking unterstützen.
 
 ## Quellen: 
-https://medium.com/@dkwok94/the-linking-process-exposed-static-vs-dynamic-libraries-977e92139b5f 23.07.2025 21:00
-https://eng.libretexts.org/Courses/Delta_College/C___Programming_I_(McClanahan)/01%3A_Building_and_Running_C_Code/1.07%3A_Linking_and_Libraries 23.07.2025 21:00
+1. https://www.geeksforgeeks.org/computer-organization-architecture/memory-mapped-i-o-and-isolated-i-o/? 17.07.2025 18:10
+2. https://www.bogotobogo.com/Embedded/memory_mapped_io_vs_port_mapped_isolated_io.php 18.07.2025 16:40
+3. https://people.cs.pitt.edu/~xianeizhang/notes/Linking.html 23.07.2025 21:30
+4. https://medium.com/@dkwok94/the-linking-process-exposed-static-vs-dynamic-libraries-977e92139b5f 23.07.2025 21:00
+5. https://eng.libretexts.org/Courses/Delta_College/C___Programming_I_(McClanahan)/01%3A_Building_and_Running_C_Code/1.07%3A_Linking_and_Libraries 23.07.2025 21:00
