@@ -105,7 +105,7 @@ SC_MODULE(CU)
       SC_REPORT_INFO("CPU", "EBREAK: End of program.");
       sc_stop();
     } else if (opcode != 0b0100011 && opcode != 0b0110011 && opcode != 0b1100011 && opcode != 0b1101111) {
-      SC_REPORT_INFO("DECODE", "Illegal Instruction!");
+      SC_REPORT_INFO("ERROR", "Illegal Instruction!");
       sc_stop();
     }
 

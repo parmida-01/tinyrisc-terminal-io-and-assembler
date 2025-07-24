@@ -43,9 +43,6 @@ SC_MODULE(MAIN_MEMORY)
         {
           doWrite();
         }
-      } else {
-        SC_REPORT_INFO("MAIN MEMORY", "Illegal access to reserved memory region");
-        sc_stop();
       }
     }
   }
