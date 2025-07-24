@@ -28,7 +28,6 @@ SC_MODULE(CU)
   sc_out<bool> we;
   sc_out<uint8_t> rsource;
   sc_out<uint8_t> msource;
-  // sc_out<uint8_t> select;    // decides if choose terminal or main memory
   sc_out<uint8_t> selectReg; // used for both muxReg2 and muxReg1, in case of jal is one otherwise 0
 
   uint8_t lead;
@@ -104,7 +103,9 @@ SC_MODULE(CU)
     {
       SC_REPORT_INFO("CPU", "EBREAK: End of program.");
       sc_stop();
-    } else if (opcode != 0b0100011 && opcode != 0b0110011 && opcode != 0b1100011 && opcode != 0b1101111) {
+    }
+    else if (opcode != 0b0100011 && opcode != 0b0110011 && opcode != 0b1100011 && opcode != 0b1101111)
+    {
       SC_REPORT_INFO("ERROR", "Illegal Instruction!");
       sc_stop();
     }
