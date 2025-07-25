@@ -1,11 +1,5 @@
 # Beschreibung der Aufgabe:
-Ziel des Projekts war die Erweiterung der TinyRISC-CPU um grundlegende Peripherieunterstützung zur Textausgabe über ein simuliertes Terminal. Dafür wurde ein Memory-Mapped TERMINAL-Modul entwickelt, das Eingaben an eine fest definierte Adresse als Zeichen interpretiert und ausgibt. 
-Zur vereinfachten Nutzung dieses Features sollten zusätzlich Standardbibliotheken in TinyRISC-Assembler mit einer print-Funktion (und weiteren Funktionen), sowie eine minimalistische Calling Convention eingeführt. Diese erlauben es, Funktionen mit Parametern einheitlich aufzurufen und korrekt zurückzukehren. 
-Darüber hinaus musste der vorhandene TinyAssembler erweitert werden, um:
-- die Anweisung jal zu unterstützen
-- Labels zu verarbeiten
-- einen einfachen Linking-Mechanismus bereitzustellen, mit dem externe Libraries eingebunden werden können
-Zum Testen und zur Verwendung des Terminals sollten CLI-Optionen wie --terminal-file und --latency pber ein C/C++-Rahmenprogramm konfigurierbar sein.
+Ziel des Projekts war die Erweiterung der TinyRISC-CPU um Peripherieunterstützung zur Textausgabe über ein simuliertes Terminal. Dazu wurde ein Memory-Mapped TERMINAL-Modul entwickelt, das Schreibzugriffe an eine feste Adresse als Zeichen interpretiert und ausgibt. Zur vereinfachten Nutzung wurden Standardbibliotheken mit print-Funktion sowie eine einfache Calling Convention für Funktionsaufrufe eingeführt. Zusätzlich wurde der TinyAssembler erweitert: Er unterstützt nun die jal-Instruktion, verarbeitet Labels und ermöglicht einfaches Linking externer Libraries. Über ein C/C++-Rahmenprogramm lassen sich Terminal-Ausgabe und Latenz mittels CLI-Optionen wie --terminal-file und --latency konfigurieren und testen.
 
 # Aufgabenbereiche: 
 #### Tabitha: 
@@ -54,6 +48,8 @@ Unsere minimale Convention verwendet x1–x5 für Argumente/Rückgaben (caller-s
 
 Das vereinfacht, verhindert aber sichere Rekursion/variadische Funktionen und automatische Sicherung. Ein konventioneller Ansatz mit Frame-Pointer und klarer Registertrennung ist empfehlenswert für robuste Programme.
 
+# Analyse: 
+Zur Performanceanalyse wurden Gesamtzyklen, Memory- und Terminal-Wartezyklen sowie CPI gemessen. Die CPU zeigte mit ~118 CPI (inkl. Latenz) und starker Memory-Blockierung ineffiziente Ausführung. Ursachen sind fehlendes Pipelining, keine Cache-Simulation und strikt in-order Verarbeitung – im Vergleich deutlich langsamer als reale RISC-V-Kerne.
 
 ## Quellen: 
 1. https://www.geeksforgeeks.org/computer-organization-architecture/memory-mapped-i-o-and-isolated-i-o/? 17.07.2025 18:10
@@ -61,3 +57,5 @@ Das vereinfacht, verhindert aber sichere Rekursion/variadische Funktionen und au
 3. https://people.cs.pitt.edu/~xianeizhang/notes/Linking.html 23.07.2025 21:30
 4. https://medium.com/@dkwok94/the-linking-process-exposed-static-vs-dynamic-libraries-977e92139b5f 23.07.2025 21:00
 5. https://eng.libretexts.org/Courses/Delta_College/C___Programming_I_(McClanahan)/01%3A_Building_and_Running_C_Code/1.07%3A_Linking_and_Libraries 23.07.2025 21:00
+6. Volume I: RISC-V User-Level ISA V2.1draft Chapter 18 Calling Convention  Abgerufen von https://riscv.org/wp-content/uploads/2024/12/riscv-calling.pdf​ 24.07.2025 22:30
+7. Djupdal et al., Optimizing Energy Efficiency in Subthreshold RISC-V Cores, NTNU Abgerufen von https://arxiv.org/abs/2502.06588v1 24.07.2025 22:30
