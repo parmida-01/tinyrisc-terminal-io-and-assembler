@@ -75,9 +75,8 @@ int parse_cli(int argc, char** argv, char** input_file, char** terminal_file, ch
     };
 
     int opt;
-    int option_index = 0;
 
-    while ((opt = getopt_long(argc, argv, "hc:f:t:l:", long_options, &option_index)) != -1) {
+    while ((opt = getopt_long(argc, argv, "hc:f:t:l:", long_options, NULL)) != -1) {
         switch (opt) {
             case 'h':
                 printf("Usage: %s [options] <input_file>\n", argv[0]);
@@ -91,9 +90,9 @@ int parse_cli(int argc, char** argv, char** input_file, char** terminal_file, ch
                 return 0;
             case 'c':
                 if (convert_uint32_t(optarg, cycles) != 0) {
-                        return 1;
-                    }
-                    break;
+                    return 1;
+                }
+                break;
             case 'l':
                 if (convert_uint32_t(optarg, latency) != 0) {
                     return 1;
@@ -175,7 +174,6 @@ int main(int argc, char* argv[]) {
     // command line parsing
     int result = parse_cli(argc, argv, &input_file, &terminal_file, &trace_file, &cycles, &latency);
     if (result != 0 || input_file == NULL) {
-        printf("Error: invalid result after parsing\n");
         return result;
     }
 
@@ -205,11 +203,12 @@ int main(int argc, char* argv[]) {
     input[file_size] = '\0'; // Null-terminate the string
 
     // convert buffer to uint32_t* instructions
-    // first element of instructions array saves number of saved uint32_t numbers
+    // first element of instructions array saves number of saved uint32_t instructions
     size_t instr_size = (file_size/33);
     uint32_t* instructions = (uint32_t*)malloc((instr_size + 1)*sizeof(uint32_t));
     if (instructions == NULL) {
         fprintf(stderr, "Failed to allocate memory for instructions.\n");
+        free(input);
         return 1;
     }
 
@@ -227,6 +226,8 @@ int main(int argc, char* argv[]) {
             } else {
                 fprintf(stderr, "Invalid input code. Could not read the binary.\n");
                 free(instructions);
+                ptr = NULL;
+                free(input);
                 return 1;
             }
             ptr++;

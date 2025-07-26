@@ -1,4 +1,5 @@
-# x1 : letter index
+# saves char of given lower case letter (x1) in given memory address (x2) 
+# x1 : index of letter
 # x2 : memory address to store result
 
 store_lower_letter:

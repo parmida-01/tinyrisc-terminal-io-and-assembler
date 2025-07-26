@@ -111,7 +111,7 @@ SC_MODULE(TINY_RISC)
                                                                                                                                                  pc("pc"), rf("rf"), alu("alu"), mm("mm"), cu("cu"),
                                                                                                                                                  muxReg1("muxReg1", 2, 4), muxReg2("muxReg2", 2, 2), muxRegW("muxRegW", 2, 1),
                                                                                                                                                  muxMemAddr("muxMemAddr", 2, 1), muxMemR("muxMemR", 1, 2), muxAluRo("muxAluRo", 1, 2),
-                                                                                                                                                 terminal("terminal", terminalToStdout, terminalLatency), // muxReady("muxReady", 2, 1),
+                                                                                                                                                 terminal("terminal", terminalToStdout, terminalLatency),
                                                                                                                                                  muxCuSelectReg("muxCuSelectReg", 1, 2), muxWMT("muxWMT", 1, 2),
                                                                                                                                                  muxWdata("muxWdata", 1, 2)
   {

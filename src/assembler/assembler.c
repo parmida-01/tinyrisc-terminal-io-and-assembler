@@ -561,6 +561,11 @@ size_t assemble(const char *input, instruction_t *output)
                 free(o1_buffer);
                 free(o2_buffer);
                 free(o3_buffer);
+                for (size_t i = 0; i < label_count; i++)
+                {
+                    free(labels[i].name);
+                }
+                free(labels);
                 free(code);
                 fprintf(stderr, "Missing comma\n");
                 return 0;
@@ -574,6 +579,11 @@ size_t assemble(const char *input, instruction_t *output)
             free(o1_buffer);
             free(o2_buffer);
             free(o3_buffer);
+            for (size_t i = 0; i < label_count; i++)
+            {
+                free(labels[i].name);
+            }
+            free(labels);
             free(code);
             fprintf(stderr, "Invalid instruction format\n");
             return 0;
@@ -595,6 +605,11 @@ size_t assemble(const char *input, instruction_t *output)
         {
             if (*last_new_line != '\n' && *last_new_line != '\0')
             {
+                for (size_t i = 0; i < label_count; i++)
+                {
+                    free(labels[i].name);
+                }
+                free(labels);
                 free(code);
                 return 0;
             }

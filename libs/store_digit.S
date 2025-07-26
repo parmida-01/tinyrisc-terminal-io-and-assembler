@@ -1,3 +1,4 @@
+# saves char of given digit (x1) in given memory address (x2) 
 # x1 : digit
 # x2 : memory address to store result
 

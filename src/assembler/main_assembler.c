@@ -178,12 +178,14 @@ int main(int argc, char** argv) {
 
     if (!validate_write(output_file)) {
         fprintf(stderr, "Output file '%s' was not accessible.\n", output_file);
+        free(libs);
         return 1;
     }
 
     FILE* file = validate_and_open_read(input_file);
     if (file == NULL) {
         fprintf(stderr, "Failed to open input file '%s'.\n", input_file);
+        free(libs);
         return 1;
     }
     fseek(file, 0, SEEK_END);
@@ -194,6 +196,7 @@ int main(int argc, char** argv) {
     if (input == NULL) {
         fprintf(stderr, "Failed to allocate memory for input file.\n");
         fclose(file);
+        free(libs);
         return 1;
     }
     fread(input, 1, file_size, file);
@@ -218,7 +221,7 @@ int main(int argc, char** argv) {
     }
 
     input[input_size] = '\0'; // Null-terminate the string
-    free(libs); 
+    free(libs);
     
     size_t output_size = assemble(input, NULL);
     if (output_size == 0) {

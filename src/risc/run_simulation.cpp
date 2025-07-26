@@ -10,12 +10,10 @@ using namespace sc_core;
 void loadInstructions(std::map<uint32_t, uint32_t> &initialMemory, uint32_t *instructions)
 {
     int instrLength = instructions[0];
-    // std::cout << "L instr: " << instrLength << std::endl;
     uint32_t startAddress = 0x1000;
     for (int a = 0; a < instrLength; a++)
     {
         initialMemory[startAddress + (a * 4)] = instructions[a + 1];
-        //std::cout << startAddress + (a * 4) << " : " << instructions[a + 1] << std::endl;
     }
 }
 
@@ -31,7 +29,7 @@ struct Result run_simulation(
     loadInstructions(initialMemory, instructions);
 
     // run simulation
-    //  initialize tinyRISC
+    // initialize tinyRISC
     uint32_t period = 1;
     TINY_RISC risc("risc", initialMemory, period, terminalToStdout, latency);
     sc_signal<bool> reset;
@@ -49,12 +47,12 @@ struct Result run_simulation(
         sc_trace(trace, risc.pc_enable_cu, "pc_enable");
         sc_trace(trace, risc.cu_r_mm, "read_memory");
         sc_trace(trace, risc.cu_w_mm, "write_memory");
-        sc_trace(trace, risc.muxWMT_w_terminal, "muxWMT_w_terminal");
+        sc_trace(trace, risc.muxWMT_w_terminal, "write_terminal");
         sc_trace(trace, risc.terminal_ready , "Terminal ready");
         sc_trace(trace, risc.cu_select_muxReg , "ALU source");
     }
 
-    sc_start((int)cycles, SC_NS);
+    sc_start((int)(cycles * period), SC_NS);
 
     if (tracefile != nullptr)
     {
@@ -65,23 +63,19 @@ struct Result run_simulation(
     uint32_t run_cycles = risc.get_cycle_counter();
     uint32_t outs = risc.get_end_counter();
 
-    // analyse outputs : latency bloking and Instructions per Cycle
-    std::cout<<"Cycles blocked by io in memory: " << risc.getMemoryIOBlocking()<<std::endl;
-    std::cout<<"Cycles blocked by io in terminal: " << risc.getTerminalIOBlocking()<<std::endl;
-    std::cout<<"Cycles blocked in total: " << risc.getCuIOBlocking()<<std::endl;
-    std::cout<<std::endl;
-    std::cout<<"Instructions used in program: " << risc.getInstrCounter()<<std::endl;
-    std::cout<<std::endl;
-
     // mallocate mamory for output
     std::vector<char> terminal_output = risc.get_output();
     size_t output_size = terminal_output.size();
 
     char *output = nullptr;
-    if (output_size > 0)
+    if (terminalToStdout == 0 && output_size > 0)
     {
         output = (char *)malloc(output_size * sizeof(char));
-        std::memcpy(output, terminal_output.data(), output_size);
+        if (output == nullptr) {
+            std::cerr<< "Failed to allocate memory for terminal output buffer." << std::endl;
+        } else {
+           std::memcpy(output, terminal_output.data(), output_size); 
+        }
     }
 
     struct Result result = {run_cycles, output, outs};

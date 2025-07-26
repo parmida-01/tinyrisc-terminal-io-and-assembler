@@ -73,4 +73,4 @@ sd x0, x2
 add x1, x7, x0
 jal x31, print
 
-# compile line ./assembler libs/print_hello_world.S libs/stdio.S libs/store_upper_letter.S libs/store_lower_letter.S
+# compile line ./assembler test/print_hello_world.S libs/stdio.S libs/store_upper_letter.S libs/store_lower_letter.S
