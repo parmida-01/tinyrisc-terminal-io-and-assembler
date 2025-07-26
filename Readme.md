@@ -51,10 +51,9 @@ Das vereinfacht, verhindert aber sichere Rekursion/variadische Funktionen und au
 # Analyse: 
 Zur Performanceanalyse wurden Gesamtzyklen, Memory- und Terminal-Wartezyklen sowie CPI gemessen. Die CPU zeigte mit ~118 CPI (inkl. Latenz) und starker Memory-Blockierung ineffiziente Ausführung. Ursachen sind fehlendes Pipelining, keine Cache-Simulation und strikt in-order Verarbeitung – im Vergleich deutlich langsamer als reale RISC-V-Kerne.
 
-## Quellen: 
+# Quellen: 
 1. GeeksforGeeks. (2025, 17. Juli). Memory Mapped I/O and Isolated I/O.
-Abgerufen von https://www.geeksforgeeks.org/computer-organization-architecture/memory-mapped-i-o-
-and-isolated-i-o/
+Abgerufen von https://www.geeksforgeeks.org/computer-organization-architecture/memory-mapped-i-o-and-isolated-i-o/
 2. Bogotobogo. (2025, 18. Juli). Memory Mapped I/O vs Port Mapped (Isolated) I/O.
 Abgerufen
 von https://www.bogotobogo.com/Embedded/memory_mapped_io_vs_port_mapped_isolated_io.php
