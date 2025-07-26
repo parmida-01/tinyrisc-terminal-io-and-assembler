@@ -52,10 +52,22 @@ Das vereinfacht, verhindert aber sichere Rekursion/variadische Funktionen und au
 Zur Performanceanalyse wurden Gesamtzyklen, Memory- und Terminal-Wartezyklen sowie CPI gemessen. Die CPU zeigte mit ~118 CPI (inkl. Latenz) und starker Memory-Blockierung ineffiziente Ausführung. Ursachen sind fehlendes Pipelining, keine Cache-Simulation und strikt in-order Verarbeitung – im Vergleich deutlich langsamer als reale RISC-V-Kerne.
 
 ## Quellen: 
-1. https://www.geeksforgeeks.org/computer-organization-architecture/memory-mapped-i-o-and-isolated-i-o/? 17.07.2025 18:10
-2. https://www.bogotobogo.com/Embedded/memory_mapped_io_vs_port_mapped_isolated_io.php 18.07.2025 16:40
-3. https://people.cs.pitt.edu/~xianeizhang/notes/Linking.html 23.07.2025 21:30
-4. https://medium.com/@dkwok94/the-linking-process-exposed-static-vs-dynamic-libraries-977e92139b5f 23.07.2025 21:00
-5. https://eng.libretexts.org/Courses/Delta_College/C___Programming_I_(McClanahan)/01%3A_Building_and_Running_C_Code/1.07%3A_Linking_and_Libraries 23.07.2025 21:00
-6. Volume I: RISC-V User-Level ISA V2.1draft Chapter 18 Calling Convention  Abgerufen von https://riscv.org/wp-content/uploads/2024/12/riscv-calling.pdf​ 24.07.2025 22:30
-7. Djupdal et al., Optimizing Energy Efficiency in Subthreshold RISC-V Cores, NTNU Abgerufen von https://arxiv.org/abs/2502.06588v1 24.07.2025 22:30
+1. GeeksforGeeks. (2025, 17. Juli). Memory Mapped I/O and Isolated I/O.
+Abgerufen von https://www.geeksforgeeks.org/computer-organization-architecture/memory-mapped-i-o-
+and-isolated-i-o/
+2. Bogotobogo. (2025, 18. Juli). Memory Mapped I/O vs Port Mapped (Isolated) I/O.
+Abgerufen
+von https://www.bogotobogo.com/Embedded/memory_mapped_io_vs_port_mapped_isolated_io.php
+3. Zhang, X. (2025, 23. Juli). Linking Notes.
+Abgerufen von https://people.cs.pitt.edu/~xianeizhang/notes/Linking.html
+4. Kwok, D. (2025, 23. Juli). The Linking Process Exposed: Static vs Dynamic Libraries. Medium.
+Abgerufen von https://medium.com/@dkwok94/the-linking-process-exposed-static-vs-dynamic-
+libraries-977e92139b5f
+5. LibreTexts. (2025, 23. Juli). Linking and Libraries.
+Abgerufen
+von https://eng.libretexts.org/Courses/Delta_College/C___Programming_I_(McClanahan)/01%3A_Buildin
+g_and_Running_C_Code/1.07%3A_Linking_and_Libraries
+6. Volume I: RISC-V User-Level ISA V2.1draft Chapter 18 Calling Convention Abgerufen von
+https://riscv.org/wp-content/uploads/2024/12/riscv-calling.pdf
+7. Djupdal et al., Optimizing Energy Efficiency in Subthreshold RISC-V Cores, NTNU Abgerufen von
+https://arxiv.org/abs/2502.06588v1
